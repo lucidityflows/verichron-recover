@@ -100,4 +100,26 @@ describe('AuditsService', () => {
       }),
     );
   });
+
+  it('keeps the request worker alive when a tick fails, such as before migrations run', async () => {
+    const dataSource = {
+      query: jest.fn().mockRejectedValue(new Error('relation "audit_requests" does not exist')),
+    };
+    const service = new AuditsService(
+      dataSource as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    const logError = jest
+      .spyOn((service as any).logger, 'error')
+      .mockImplementation(() => undefined);
+
+    await expect((service as any).runRequestWorkerTick()).resolves.toBeUndefined();
+
+    expect(logError).toHaveBeenCalledWith(expect.stringContaining('audit_requests'));
+    expect((service as any).workerTickInProgress).toBe(false);
+  });
 });

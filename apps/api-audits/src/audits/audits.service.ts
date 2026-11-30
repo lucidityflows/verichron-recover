@@ -300,6 +300,11 @@ export class AuditsService implements OnModuleInit, OnModuleDestroy {
         }
         await this.processClaimedRequest(request);
       }
+    } catch (error) {
+      // A failed tick (for example, a database not yet migrated) must not end
+      // the process: the timer retries on the next interval.
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.error(`Audit request worker tick failed: ${message}`);
     } finally {
       this.workerTickInProgress = false;
     }

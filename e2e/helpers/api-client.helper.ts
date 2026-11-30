@@ -389,7 +389,7 @@ export class ApiUsersClient extends ApiClientHelper {
   }
 
   async getPermissions(token: string, organizationId?: string) {
-    const path = organizationId ? `/organizations/${organizationId}/rbac/permissions` : '/ops/rbac/permissions';
+    const path = organizationId ? `/v1/users/rbac/orgs/${organizationId}/permissions` : '/ops/users/rbac/permissions';
     return this.withAuth(token).get(path);
   }
 }

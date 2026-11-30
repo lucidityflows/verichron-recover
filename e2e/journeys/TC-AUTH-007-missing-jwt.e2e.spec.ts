@@ -76,21 +76,21 @@ describe('TC-AUTH-007: Missing JWT Returns 401', () => {
 
     it('should reject request with no Authorization header', async () => {
       // Use low-level get to test missing header
-      const response = await apiUsersClient.get(`/organizations/${testOrgId}/users`);
+      const response = await apiUsersClient.get(`/v1/users/profiles/orgs/${testOrgId}`);
       expect(response.status).toBe(401);
     });
 
     it('should reject request with empty Authorization header', async () => {
       const response = await apiUsersClient.withHeaders({
         Authorization: '',
-      }).get(`/organizations/${testOrgId}/users`);
+      }).get(`/v1/users/profiles/orgs/${testOrgId}`);
       expect(response.status).toBe(401);
     });
 
     it('should reject request with malformed Bearer format', async () => {
       const response = await apiUsersClient.withHeaders({
         Authorization: 'Bearer',
-      }).get(`/organizations/${testOrgId}/users`);
+      }).get(`/v1/users/profiles/orgs/${testOrgId}`);
       expect(response.status).toBe(401);
     });
 
@@ -125,7 +125,7 @@ describe('TC-AUTH-007: Missing JWT Returns 401', () => {
     });
 
     it('should reject platform admin endpoint with no Authorization header', async () => {
-      const response = await apiUsersClient.get('/ops/users'); // New path for platform-wide list
+      const response = await apiUsersClient.get('/ops/users/profiles'); // New path for platform-wide list
       expect(response.status).toBe(401);
     });
 

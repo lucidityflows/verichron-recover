@@ -94,7 +94,7 @@ export class TransactionsService {
       metadata: createDto.metadata || null,
     });
 
-    const savedTransaction = (await this.transactionRepository.save(transaction)) as unknown as TransactionHistory;
+    const savedTransaction = await this.transactionRepository.save(transaction);
 
     // Process payment asynchronously (in production, this might be a queue)
     this.processPaymentAsync(savedTransaction.id, idempotencyKey);
@@ -136,7 +136,7 @@ export class TransactionsService {
       idempotencyKey,
     });
 
-    const savedTransaction = (await this.transactionRepository.save(transaction)) as unknown as TransactionHistory;
+    const savedTransaction = await this.transactionRepository.save(transaction);
 
     this.processPaymentAsync(savedTransaction.id, idempotencyKey);
 

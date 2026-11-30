@@ -1,6 +1,6 @@
 # ---- Base Stage ----
 # Use a specific Node.js version for consistency. 'alpine' is lightweight.
-FROM node:20-alpine AS base
+FROM node:22-alpine AS base
 WORKDIR /usr/src/app
 # PNPM is our monorepo tool, install it globally.
 RUN npm install -g pnpm

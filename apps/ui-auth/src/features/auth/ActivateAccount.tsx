@@ -13,6 +13,10 @@ import { redirectService } from '../../services/redirectService.js';
 import { tokenStorage, tokenRefreshService } from '@verichron/auth-utils';
 import type { AuthTokenResponseDto, UserDetailDto } from '../../api/generated/models/index.js';
 
+function asString(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
+}
+
 interface Organization {
   organizationId: string;
   organizationName: string;
@@ -91,16 +95,21 @@ export function ActivateAccount() {
       toast.success('Account activated successfully!');
 
       // Map memberships to organizations format
-      const orgs: Organization[] = (userData.memberships || []).map((m: any) => ({
-        organizationId: m.organizationId,
-        organizationName: m.organizationName,
-        role: m.role?.name || 'Member',
-      }));
+      // The generated client types these fields loosely; keep only string values.
+      const orgs: Organization[] = userData.memberships.flatMap((membership) => {
+        const organizationId = asString(membership.organizationId);
+        if (!organizationId) return [];
+        return [{
+          organizationId,
+          organizationName: asString(membership.organizationName) ?? organizationId,
+          role: membership.role.name,
+        }];
+      });
 
       if (orgs.length === 0) {
         // No org memberships - just redirect to login
         toast.info('Please log in to continue.');
-        navigate({ to: '/login' });
+        void navigate({ to: '/login' });
         return;
       }
 
@@ -122,7 +131,7 @@ export function ActivateAccount() {
       });
 
       // Get scoped token for the org
-      const tokenResponse = await authService.getToken({ organizationId: orgId as any });
+      const tokenResponse = await authService.getToken({ organizationId: orgId });
       completeAuthentication(tokenResponse, orgId);
 
     } catch (error) {
@@ -147,11 +156,11 @@ export function ActivateAccount() {
       });
 
       // Then get scoped token for the selected org
-      const tokenResponse = await authService.getToken({ organizationId: selectedOrgId as any });
+      const tokenResponse = await authService.getToken({ organizationId: selectedOrgId });
       completeAuthentication(tokenResponse, selectedOrgId);
-    } catch (error: any) {
+    } catch (error) {
       console.error('Org selection error:', error);
-      toast.error(error?.message || 'Failed to get access token');
+      toast.error(getErrorMessage(error, 'Failed to get access token'));
       setIsLoading(false);
     }
   };

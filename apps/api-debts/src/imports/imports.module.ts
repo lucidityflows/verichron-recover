@@ -67,7 +67,7 @@ import { CreditorsModule } from '../creditors/creditors.module';
               ? mockParser.inspect(fileContent, filename) 
               : vertexAiParser.inspect(fileContent, filename);
           }
-        } as IImportParser;
+        };
       },
       inject: [ConfigService, MockParserService, VertexAiParserService, CsvParserService],
     },

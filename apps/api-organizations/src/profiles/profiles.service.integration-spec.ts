@@ -49,7 +49,7 @@ describe('ProfilesService (Integration)', () => {
       isAuthenticated: jest.fn(),
       getUser: jest.fn(),
       setUser: jest.fn(),
-    } as any; // Cast to any for now, to avoid deep typing issues with RequestContext mock
+    }; // Cast to any for now, to avoid deep typing issues with RequestContext mock
 
     const module: TestingModule = await createSilentTestingModule({
       providers: [

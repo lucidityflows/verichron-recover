@@ -139,8 +139,8 @@ export const goalsService = {
     for (const goalDef of template.goals) {
       const dto: CreateGoalDto = {
         scope,
-        type: goalDef.type as GoalType,
-        period: goalDef.period as GoalPeriod,
+        type: goalDef.type,
+        period: goalDef.period,
         targetValue: goalDef.target,
         unit: goalDef.unit as any,
         name: `${template.name}: ${goalDef.type}`,

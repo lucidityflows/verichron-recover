@@ -248,7 +248,7 @@ export class AuthService implements OnModuleInit {
       userType = UserType.PLATFORM_USER;
       claims = {
         organizationId: null,
-        platformRoles: [role as PlatformRole],
+        platformRoles: [role],
         platformPermissions: permissions as PlatformPermission[],
       };
     }
@@ -448,7 +448,7 @@ export class AuthService implements OnModuleInit {
           userType = UserType.PLATFORM_USER;
           claims = {
             organizationId: null,
-            platformRoles: [role as PlatformRole],
+            platformRoles: [role],
             platformPermissions: permissions as PlatformPermission[],
           };
         } else if (role) {

@@ -87,7 +87,7 @@ describe('TC-ORG-ONBOARD-002: Non-Platform Admin Cannot Access Onboarding Endpoi
 
       const response = await apiOrgsClient
         .withAuth(orgAdminJwt)
-        .post('/onboarding', onboardingPayload);
+        .post('/v1/organizations/onboarding', onboardingPayload);
 
       // 3. Assert: Request should be denied with 403 Forbidden
       expect(response.status).toBe(403);
@@ -156,7 +156,7 @@ describe('TC-ORG-ONBOARD-002: Non-Platform Admin Cannot Access Onboarding Endpoi
         },
       };
 
-      const response = await apiOrgsClient.withAuth(managerJwt).post('/onboarding', onboardingPayload);
+      const response = await apiOrgsClient.withAuth(managerJwt).post('/v1/organizations/onboarding', onboardingPayload);
 
       // 3. Assert: Request denied
       expect(response.status).toBe(403);
@@ -227,7 +227,7 @@ describe('TC-ORG-ONBOARD-002: Non-Platform Admin Cannot Access Onboarding Endpoi
 
       const response = await apiOrgsClient
         .withAuth(collectorJwt)
-        .post('/onboarding', onboardingPayload);
+        .post('/v1/organizations/onboarding', onboardingPayload);
 
       // 3. Assert: Request denied
       expect(response.status).toBe(403);
@@ -264,7 +264,7 @@ describe('TC-ORG-ONBOARD-002: Non-Platform Admin Cannot Access Onboarding Endpoi
 
       // 2. Act: Attempt onboarding multiple times with same non-platform admin
       const attempts = await Promise.all([
-        apiOrgsClient.withAuth(orgAdminJwt).post('/onboarding', {
+        apiOrgsClient.withAuth(orgAdminJwt).post('/v1/organizations/onboarding', {
           organization: {
             name: 'Attempt 1 Org',
             organizationType: OrganizationType.COLLECTION_AGENCY,
@@ -275,7 +275,7 @@ describe('TC-ORG-ONBOARD-002: Non-Platform Admin Cannot Access Onboarding Endpoi
             lastName: 'One',
           },
         }),
-        apiOrgsClient.withAuth(orgAdminJwt).post('/onboarding', {
+        apiOrgsClient.withAuth(orgAdminJwt).post('/v1/organizations/onboarding', {
           organization: {
             name: 'Attempt 2 Org',
             organizationType: OrganizationType.CREDITOR,

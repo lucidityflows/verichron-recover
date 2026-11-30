@@ -23,8 +23,6 @@ import { cn } from '@/shared/utils/cn';
 import { useUser } from '@/shared/store/userStore.js';
 import { auditsControllerFindAll } from '@/api/generated/audits/endpoints/audits/audits.js';
 
-type GenerationStatus = 'idle' | 'generating' | 'complete';
-
 /**
  * ReportsCenter (The Data Room)
  * Enhanced with interactive generation flow and scheduling modals.
@@ -33,11 +31,11 @@ export const ReportsCenter: React.FC = () => {
   const { organizationId } = useUser();
   const [activeView, setActiveView] = useState<'QUICK' | 'SCHEDULED' | 'ARCHIVE'>('QUICK');
   const [generatingReport, setGeneratingReport] = useState<string | null>(null);
-  const [generationStatus, setGenerationStatus] = useState<GenerationStatus>('idle');
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [showDownloadModal, setShowDownloadModal] = useState(false);
   const [generatedReportName, setGeneratedReportName] = useState('');
   const [generatedReportRecords, setGeneratedReportRecords] = useState(0);
+  const isGenerationLocked = generatingReport !== null || showDownloadModal;
 
   const quickReports = [
     { id: 'daily-ops', name: 'Daily Operations Summary', category: 'OPERATIONS', icon: TrendingUp, estimatedTime: '15s', targetType: undefined as string | undefined },
@@ -83,8 +81,11 @@ export const ReportsCenter: React.FC = () => {
   ];
 
   const handleGenerateReport = async (reportId: string, reportName: string) => {
+    if (isGenerationLocked) {
+      return;
+    }
+
     setGeneratingReport(reportId);
-    setGenerationStatus('generating');
     try {
       if (!organizationId) {
         throw new Error('Organization context missing');
@@ -98,13 +99,14 @@ export const ReportsCenter: React.FC = () => {
 
       setGeneratedReportName(reportName);
       setGeneratedReportRecords(response.data.data.length);
-      setGenerationStatus('complete');
       setShowDownloadModal(true);
-    } catch (_error) {
-      setGenerationStatus('idle');
     } finally {
       setGeneratingReport(null);
     }
+  };
+
+  const handleCloseDownloadModal = () => {
+    setShowDownloadModal(false);
   };
 
   return (
@@ -201,10 +203,10 @@ export const ReportsCenter: React.FC = () => {
 
                   <button
                     onClick={() => handleGenerateReport(report.id, report.name)}
-                    disabled={generatingReport === report.id}
+                    disabled={isGenerationLocked}
                     className={cn(
                       "w-full flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs font-bold shadow-md transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                      generatingReport === report.id
+                      isGenerationLocked
                         ? "bg-primary text-primary-foreground cursor-wait"
                         : "bg-primary text-primary-foreground hover:bg-primary-hover active:scale-95"
                     )}
@@ -398,7 +400,7 @@ export const ReportsCenter: React.FC = () => {
                   </div>
                 </div>
                 <button
-                  onClick={() => setShowDownloadModal(false)}
+                  onClick={handleCloseDownloadModal}
                   className="p-1 text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   <X size={16} />
@@ -430,7 +432,7 @@ export const ReportsCenter: React.FC = () => {
 
               <div className="flex gap-2">
                 <button
-                  onClick={() => setShowDownloadModal(false)}
+                  onClick={handleCloseDownloadModal}
                   className="flex-1 px-4 py-2.5 rounded-lg border border-border text-sm font-bold text-foreground hover:bg-muted transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   Close

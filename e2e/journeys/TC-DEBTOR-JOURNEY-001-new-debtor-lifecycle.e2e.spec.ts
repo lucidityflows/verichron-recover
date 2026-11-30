@@ -301,7 +301,7 @@ describe('TC-DEBTOR-JOURNEY-001: New Debtor Lifecycle', () => {
 
     // Use high-level method if available, or stay with post if special route
     const activateResponse = await apiUsersClient.post(
-      `/users/activate`,
+      `/public/users/profiles/activate`,
       {
         invitationToken: invitationToken,
         password: debtorPassword,

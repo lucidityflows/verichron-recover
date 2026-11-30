@@ -303,7 +303,7 @@ describe('ProfilesService', () => {
         addresses: [],
         createdAt: mockUser.createdAt,
         updatedAt: mockUser.updatedAt,
-      } as any);
+      });
 
       const result = await service.inviteUser(inviteDto, 'org-456', 'admin-123');
 
@@ -365,7 +365,7 @@ describe('ProfilesService', () => {
         addresses: [],
         createdAt: pendingUser.createdAt,
         updatedAt: pendingUser.updatedAt,
-      } as any);
+      });
 
       const result = await service.activateUser(activateDto);
 
@@ -433,7 +433,7 @@ describe('ProfilesService', () => {
         addresses: [],
         createdAt: mockUser.createdAt,
         updatedAt: mockUser.updatedAt,
-      } as any);
+      });
 
       const result = await service.updateUser(
         'user-123',
@@ -477,7 +477,7 @@ describe('ProfilesService', () => {
         addresses: [],
         createdAt: mockUser.createdAt,
         updatedAt: mockUser.updatedAt,
-      } as any);
+      });
 
       await service.updateUser(
         'user-123',

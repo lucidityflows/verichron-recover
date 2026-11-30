@@ -942,7 +942,7 @@ describe('DebtsService', () => {
         ...initialDebt,
         status: DebtStatus.CHARGED_OFF,
         updatedAt: new Date(), // Add this line
-      } as unknown as Debt
+      }
 
       requestContext.getOrgId.mockReturnValue(orgId);
       requestContext.getUserId.mockReturnValue(userId);

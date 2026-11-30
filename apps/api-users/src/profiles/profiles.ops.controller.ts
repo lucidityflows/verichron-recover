@@ -28,7 +28,7 @@ export class ProfilesOpsController {
   @ApiOperation({ summary: 'List all users (System Wide)' })
   @ApiResponse({ status: 200, type: PaginatedUsersResponseDto })
   async findAll(@Query() query: ListUsersQueryDto) {
-    return this.opsService.findAll(query as any);
+    return this.opsService.findAll(query);
   }
 
   @Get(':id')

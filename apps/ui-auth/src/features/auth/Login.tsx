@@ -1,5 +1,5 @@
 // apps/ui-auth/src/features/auth/Login.tsx
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument, @typescript-eslint/prefer-nullish-coalescing */
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument, @typescript-eslint/prefer-nullish-coalescing */
 import React, { useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { authService } from '../../services/authService';
@@ -89,14 +89,14 @@ function Login() {
 
       // Check if we need to show org selector (multi-org user)
       if (response.organizations.length > 1) {
-        setOrganizations(response.organizations as Organization[]);
+        setOrganizations(response.organizations);
         setIsLoading(false);
         return;
       }
 
       // Step 2: Get scoped token (single org or platform admin)
       const orgId = response.organizations[0]?.organizationId || null;
-      const tokenResponse = await authService.getToken({ organizationId: orgId as any });
+      const tokenResponse = await authService.getToken({ organizationId: orgId });
 
       // Step 3: Complete authentication
       completeAuthentication(tokenResponse, orgId);
@@ -116,7 +116,7 @@ function Login() {
 
     setIsLoading(true);
     try {
-      const tokenResponse = await authService.getToken({ organizationId: selectedOrgId as any });
+      const tokenResponse = await authService.getToken({ organizationId: selectedOrgId });
       completeAuthentication(tokenResponse, selectedOrgId);
     } catch (error: any) {
       console.error('Org selection error:', error);

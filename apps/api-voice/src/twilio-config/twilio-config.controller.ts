@@ -63,7 +63,7 @@ export class TwilioConfigController {
     format: 'uuid',
   })
   findOne(@Param('organizationId', ParseUUIDPipe) organizationId: string): Promise<TwilioConfigResponseDto> {
-    return this.twilioConfigService.findOne(organizationId, true) as Promise<TwilioConfigResponseDto>;
+    return this.twilioConfigService.findOne(organizationId, true);
   }
 
   @Patch()

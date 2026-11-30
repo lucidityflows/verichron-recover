@@ -221,14 +221,14 @@ describe('TC-RBAC-001: Role Management', () => {
 
       // Assign permissions to the custom role
       const response = await apiUsers.withAuth(org1AdminToken).post(
-        `/organizations/${org1Id}/rbac/roles/${customRoleId}/permissions`,
+        `/v1/users/rbac/orgs/${org1Id}/roles/${customRoleId}/permissions`,
         { permissionId: debtReadPerm.id }
       );
 
       expect(response.status).toBe(201);
 
       const response2 = await apiUsers.withAuth(org1AdminToken).post(
-        `/organizations/${org1Id}/rbac/roles/${customRoleId}/permissions`,
+        `/v1/users/rbac/orgs/${org1Id}/roles/${customRoleId}/permissions`,
         { permissionId: debtUpdatePerm.id }
       );
 
@@ -256,7 +256,7 @@ describe('TC-RBAC-001: Role Management', () => {
       };
 
       const response = await apiUsers.withAuth(org1AdminToken).post(
-        `/organizations/${org1Id}/users`,
+        `/v1/users/profiles/orgs/${org1Id}`,
         userData
       );
 
@@ -267,7 +267,7 @@ describe('TC-RBAC-001: Role Management', () => {
 
       // Assign the custom role
       const assignResponse = await apiUsers.withAuth(org1AdminToken).post(
-        `/organizations/${org1Id}/rbac/users/${customRoleUserId}/roles`,
+        `/v1/users/rbac/orgs/${org1Id}/users/${customRoleUserId}/roles`,
         { roleId: customRoleId }
       );
 
@@ -313,7 +313,7 @@ describe('TC-RBAC-001: Role Management', () => {
 
       // Remove debt:update permission
       const response = await apiUsers.withAuth(org1AdminToken).delete(
-        `/organizations/${org1Id}/rbac/roles/${customRoleId}/permissions/${debtUpdatePerm.id}`
+        `/v1/users/rbac/orgs/${org1Id}/roles/${customRoleId}/permissions/${debtUpdatePerm.id}`
       );
 
       expect(response.status).toBe(204);
@@ -337,7 +337,7 @@ describe('TC-RBAC-001: Role Management', () => {
     it('should allow deletion of custom roles', async () => {
       // Reassign user back to admin role
       await apiUsers.withAuth(org1AdminToken).post(
-        `/organizations/${org1Id}/rbac/users/${customRoleUserId}/roles`,
+        `/v1/users/rbac/orgs/${org1Id}/users/${customRoleUserId}/roles`,
         { roleId: org1AdminRoleId }
       );
 
@@ -446,7 +446,7 @@ describe('TC-RBAC-001: Role Management', () => {
       const adminRole = rolesResponse.body.data.find((r: any) => r.name === 'ORG_ADMIN');
       
       const response = await apiUsers.withAuth(stableAdminToken).post(
-        `/organizations/${stableOrgId}/rbac/users/${stableUserId}/roles`,
+        `/v1/users/rbac/orgs/${stableOrgId}/users/${stableUserId}/roles`,
         { roleId: adminRole.id }
       );
 
@@ -462,7 +462,7 @@ describe('TC-RBAC-001: Role Management', () => {
       const userUpdatePerm = permsResponse.body.data.find((p: any) => p.code === 'users:write');
 
       const response = await apiUsers.withAuth(stableAdminToken).post(
-        `/organizations/${stableOrgId}/rbac/roles/${stableRoleId}/permissions`,
+        `/v1/users/rbac/orgs/${stableOrgId}/roles/${stableRoleId}/permissions`,
         { permissionId: userUpdatePerm.id }
       );
 

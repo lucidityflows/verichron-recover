@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useUser } from '@/shared/store/userStore';
 import { floorService } from '@/shared/services/floorService';
+import type { ApprovalRequest } from '@/features/floor/components/InterventionQueue';
 
 /**
  * useFloorStatus
@@ -48,16 +49,16 @@ export const useFloorStatus = (teamId?: string) => {
   });
 
   // Map backend SettlementOffers to UI ApprovalRequests
-  const mappedApprovals = (approvalsQuery.data || []).map((offer) => ({
+  const mappedApprovals = (approvalsQuery.data || []).map((offer): ApprovalRequest => ({
     id: offer.id,
-    type: 'SETTLEMENT' as const,
+    type: 'SETTLEMENT',
     collectorName: `Collector ${offer.createdBy?.substring(0, 5) || 'Unknown'}`,
     debtorName: `Debtor ${offer.debtId.substring(0, 5)}`,
     requestedAmount: parseFloat(offer.settlementAmount),
     originalBalance: parseFloat(offer.originalBalance),
     reason: offer.notes,
     createdAt: offer.offerDate,
-    urgency: (parseFloat(offer.settlementPercentage) < 50 ? 'HIGH' : 'MEDIUM') as 'LOW' | 'MEDIUM' | 'HIGH',
+    urgency: parseFloat(offer.settlementPercentage) < 50 ? 'HIGH' : 'MEDIUM',
   }));
 
   // Map actions to LiveFeed events

@@ -141,7 +141,7 @@ describe('TC-USERS-002: User Lifecycle Management', () => {
 
       // Create a user in the other org for isolation testing
       const otherOrgUserResponse = await apiUsersClient.post(
-        `/organizations/${otherOrgId}/users`,
+        `/v1/users/profiles/orgs/${otherOrgId}`,
         {
           email: 'isolation-test-user@test.com',
           firstName: 'Isolation',
@@ -164,7 +164,7 @@ describe('TC-USERS-002: User Lifecycle Management', () => {
 
       // ACT: Invite user
       const inviteResponse = await apiUsersClient.withAuth(orgAdminToken).post(
-        `/organizations/${testOrgId}/users`,
+        `/v1/users/profiles/orgs/${testOrgId}`,
         {
           email: newUserEmail,
           firstName: 'New',
@@ -300,7 +300,7 @@ describe('TC-USERS-002: User Lifecycle Management', () => {
 
       // ACT: Update user
       const updateResponse = await apiUsersClient.withAuth(orgAdminToken).patch(
-        `/organizations/${testOrgId}/users/${createdUserId}`,
+        `/v1/users/profiles/orgs/${testOrgId}/${createdUserId}`,
         updateData
       );
 
@@ -327,7 +327,7 @@ describe('TC-USERS-002: User Lifecycle Management', () => {
 
       // ACT: Change status from PENDING to ACTIVE
       const updateResponse = await apiUsersClient.withAuth(orgAdminToken).patch(
-        `/organizations/${testOrgId}/users/${createdUserId}`,
+        `/v1/users/profiles/orgs/${testOrgId}/${createdUserId}`,
         updateData
       );
 
@@ -354,7 +354,7 @@ describe('TC-USERS-002: User Lifecycle Management', () => {
 
       // ACT: Attempt to update user from other org
       const unauthorizedResponse = await apiUsersClient.withAuth(orgAdminToken).patch(
-        `/organizations/${testOrgId}/users/${otherOrgUserId}`,
+        `/v1/users/profiles/orgs/${testOrgId}/${otherOrgUserId}`,
         updateData,
       );
 
@@ -365,7 +365,7 @@ describe('TC-USERS-002: User Lifecycle Management', () => {
     it('should allow admin to deactivate (soft delete) a user', async () => {
       // ACT: Deactivate user
       const deleteResponse = await apiUsersClient.withAuth(orgAdminToken).delete(
-        `/organizations/${testOrgId}/users/${createdUserId}`
+        `/v1/users/profiles/orgs/${testOrgId}/${createdUserId}`
       );
 
       // ASSERT: User deactivated successfully

@@ -82,7 +82,7 @@ describe('Journey: Full Organization Onboarding', () => {
         // 2. Act: Call the onboarding endpoint as a platform admin
         const response = await apiOrgsClient
           .withAuth(platformAdminJwt)
-          .post('/onboarding', newOrgData, { timeout: 90000 });
+          .post('/v1/organizations/onboarding', newOrgData, { timeout: 90000 });
     
         // 3. Assert: Check the API response
         expect(response.status).toBe(201);

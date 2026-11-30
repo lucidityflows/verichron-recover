@@ -198,7 +198,7 @@ describe('RbacService', () => {
         description: createDto.description,
         permissions: [mockPermission],
         userCount: 0,
-      } as any);
+      });
 
       const result = await service.createRole(createDto, 'org-456');
 

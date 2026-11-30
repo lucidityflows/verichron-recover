@@ -9,7 +9,7 @@ import {
 import { cn } from '@/shared/utils/cn';
 import { toast } from 'sonner';
 
-interface ApprovalRequest {
+export interface ApprovalRequest {
   id: string;
   type: 'SETTLEMENT' | 'PAYMENT_PLAN' | 'ESCALATION';
   collectorName: string;

@@ -415,7 +415,7 @@ export class AutoAssignmentExecutorService {
       const territories = response.payload.territories || {};
       for (const [collectorId, territory] of Object.entries(territories)) {
         if (availableCollectors.includes(collectorId)) {
-          territoriesMap.set(collectorId, territory as any);
+          territoriesMap.set(collectorId, territory);
         }
       }
 

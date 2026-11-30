@@ -303,7 +303,7 @@ export class ApiUsersClient extends ApiClientHelper {
   }
 
   async login(email: string, password: string) {
-    return this.post('/auth/login', { email, password });
+    return this.post('/public/users/auth/login', { email, password });
   }
 
   async getToken(organizationId: string | null | undefined, actToken?: string, fromOrganizationId?: string) {
@@ -313,106 +313,83 @@ export class ApiUsersClient extends ApiClientHelper {
     }
     if (actToken) body.actToken = actToken;
     if (fromOrganizationId) body.fromOrganizationId = fromOrganizationId;
-    return this.post('/auth/token', body);
+    return this.post('/public/users/auth/token', body);
   }
 
   async refreshToken(refreshToken: string) {
-    return this.post('/auth/refresh', { refreshToken });
+    return this.post('/public/users/auth/refresh', { refreshToken });
   }
 
   async switchContext(token: string) {
-    return this.withAuth(token).post('/auth/switch-context');
+    return this.withAuth(token).post('/public/users/auth/switch-context');
   }
 
   async getUsers(token: string, organizationId?: string, query?: any) {
-    const path = organizationId ? `/organizations/${organizationId}/users` : '/ops/users';
+    const path = organizationId ? `/v1/users/profiles/orgs/${organizationId}` : '/ops/users/profiles';
     return this.withAuth(token).get(path, { params: query });
   }
 
-  async createUser(token: string, userData: any) {
-    // Note: Creating a user at the top level is deprecated, users should be created via invitations
-    return this.withAuth(token).post('/ops/users', userData);
-  }
-
-  async getUserById(token: string, organizationId: string | any, userId?: string) {
-    // Handle both old (token, userId) and new (token, orgId, userId) signatures
-    if (arguments.length === 2) {
-      return this.withAuth(token).get(`/ops/users/${organizationId}`);
-    }
-    return this.withAuth(token).get(`/organizations/${organizationId}/users/${userId}`);
-  }
-
-  async updateUser(token: string, userId: string, userData: any) {
-    return this.withAuth(token).patch(`/ops/users/${userId}`, userData);
-  }
-
-  async deleteUser(token: string, userId: string) {
-    return this.withAuth(token).delete(`/ops/users/${userId}`);
+  async getUserById(token: string, organizationId: string, userId: string) {
+    return this.withAuth(token).get(`/v1/users/profiles/orgs/${organizationId}/${userId}`);
   }
 
   async activateUser(activateDto: any) {
-    return this.post('/users/activate', activateDto);
+    return this.post('/public/users/profiles/activate', activateDto);
   }
 
   // Ops Endpoints (Platform Admin)
   async getUsersOps(token: string, query?: any) {
-    return this.withAuth(token).get('/ops/users', { params: query });
+    return this.withAuth(token).get('/ops/users/profiles', { params: query });
   }
 
   async getUserByIdOps(token: string, userId: string) {
-    return this.withAuth(token).get(`/ops/users/${userId}`);
+    return this.withAuth(token).get(`/ops/users/profiles/${userId}`);
   }
 
   async updateUserStatusOps(token: string, userId: string, status: string) {
-    return this.withAuth(token).patch(`/ops/users/${userId}/status`, null, { params: { status } });
+    return this.withAuth(token).patch(`/ops/users/profiles/${userId}/status`, null, { params: { status } });
   }
 
   async getRolesOps(token: string, query?: any) {
-    return this.withAuth(token).get('/ops/rbac/roles', { params: query });
+    return this.withAuth(token).get('/ops/users/rbac/roles', { params: query });
   }
 
   async createPlatformRoleOps(token: string, roleData: any) {
-    return this.withAuth(token).post('/ops/rbac/roles/platform', roleData);
+    return this.withAuth(token).post('/ops/users/rbac/roles/platform', roleData);
   }
 
   async getPermissionsOps(token: string, query?: any) {
-    return this.withAuth(token).get('/ops/rbac/permissions', { params: query });
+    return this.withAuth(token).get('/ops/users/rbac/permissions', { params: query });
   }
 
   // RBAC (Tenant Scoped)
   async getRoles(token: string, organizationId?: string) {
-    const path = organizationId ? `/organizations/${organizationId}/rbac/roles` : '/ops/rbac/roles';
+    const path = organizationId ? `/v1/users/rbac/orgs/${organizationId}/roles` : '/ops/users/rbac/roles';
     return this.withAuth(token).get(path);
   }
 
-  async createRole(token: string, organizationId: string | any, roleData?: any) {
-    if (arguments.length === 2) {
-      return this.withAuth(token).post('/ops/rbac/roles', organizationId);
-    }
-    return this.withAuth(token).post(`/organizations/${organizationId}/rbac/roles`, roleData);
+  async createRole(token: string, organizationId: string, roleData: any) {
+    return this.withAuth(token).post(`/v1/users/rbac/orgs/${organizationId}/roles`, roleData);
   }
 
   async getRole(token: string, organizationId: string, roleId: string) {
-    return this.withAuth(token).get(`/organizations/${organizationId}/rbac/roles/${roleId}`);
+    return this.withAuth(token).get(`/v1/users/rbac/orgs/${organizationId}/roles/${roleId}`);
   }
 
   async patchRole(token: string, organizationId: string, roleId: string, roleData: any) {
-    return this.withAuth(token).patch(`/organizations/${organizationId}/rbac/roles/${roleId}`, roleData);
+    return this.withAuth(token).patch(`/v1/users/rbac/orgs/${organizationId}/roles/${roleId}`, roleData);
   }
 
-  async deleteRole(token: string, organizationId: string | any, roleId?: string) {
-    if (arguments.length === 2) {
-      return this.withAuth(token).delete(`/ops/rbac/roles/${organizationId}`);
-    }
-    return this.withAuth(token).delete(`/organizations/${organizationId}/rbac/roles/${roleId}`);
+  async deleteRole(token: string, organizationId: string, roleId: string) {
+    return this.withAuth(token).delete(`/v1/users/rbac/orgs/${organizationId}/roles/${roleId}`);
   }
 
   async assignRole(token: string, organizationId: string, userId: string, roleId: string) {
-    return this.withAuth(token).post(`/organizations/${organizationId}/rbac/users/${userId}/roles`, { roleId });
+    return this.withAuth(token).post(`/v1/users/rbac/orgs/${organizationId}/users/${userId}/roles`, { roleId });
   }
 
   async getPermissions(token: string, organizationId?: string) {
-    const path = organizationId ? `/organizations/${organizationId}/rbac/permissions` : '/ops/rbac/permissions';
+    const path = organizationId ? `/v1/users/rbac/orgs/${organizationId}/permissions` : '/ops/users/rbac/permissions';
     return this.withAuth(token).get(path);
   }
 }
@@ -423,76 +400,60 @@ export class ApiOrganizationsClient extends ApiClientHelper {
   }
 
   async getOrganizations(token: string, query?: any) {
-    return this.withAuth(token).get('/organizations', { params: query });
-  }
-
-  async createOrganization(token: string, orgData: any) {
-    return this.withAuth(token).post('/organizations', orgData);
+    return this.withAuth(token).get('/v1/organizations/profiles', { params: query });
   }
 
   async getOrganization(token: string, orgId: string) {
-    return this.withAuth(token).get(`/organizations/${orgId}`);
+    return this.withAuth(token).get(`/v1/organizations/profiles/${orgId}`);
   }
 
   async updateOrganization(token: string, orgId: string, orgData: any) {
-    return this.withAuth(token).patch(`/organizations/${orgId}`, orgData);
-  }
-
-  async deleteOrganization(token: string, orgId: string) {
-    return this.withAuth(token).delete(`/organizations/${orgId}`);
+    return this.withAuth(token).patch(`/v1/organizations/profiles/${orgId}`, orgData);
   }
 
   async getSettings(token: string, orgId: string) {
-    return this.withAuth(token).get(`/organizations/${orgId}/settings`);
+    return this.withAuth(token).get(`/v1/organizations/settings/orgs/${orgId}`);
   }
 
   async updateSettings(token: string, orgId: string, settingsData: any) {
-    return this.withAuth(token).patch(`/organizations/${orgId}/settings`, settingsData);
+    return this.withAuth(token).patch(`/v1/organizations/settings/orgs/${orgId}`, settingsData);
   }
 
   async provisionOrganization(token: string, onboardingData: any, options: { timeout?: number } = {}) {
-    return this.withAuth(token).post('/onboarding', onboardingData, options);
+    return this.withAuth(token).post('/v1/organizations/onboarding', onboardingData, options);
   }
 
   // Ops Endpoints (Platform Admin)
   async getOrganizationsOps(token: string, query?: any) {
-    return this.withAuth(token).get('/ops/organizations', { params: query });
+    return this.withAuth(token).get('/ops/organizations/profiles', { params: query });
   }
 
   async createOrganizationOps(token: string, orgData: any) {
-    return this.withAuth(token).post('/ops/organizations', orgData);
+    return this.withAuth(token).post('/ops/organizations/profiles', orgData);
   }
 
   async getOrganizationOps(token: string, orgId: string) {
-    return this.withAuth(token).get(`/ops/organizations/${orgId}`);
+    return this.withAuth(token).get(`/ops/organizations/profiles/${orgId}`);
   }
 
   async updateOrganizationOps(token: string, orgId: string, orgData: any) {
-    return this.withAuth(token).patch(`/ops/organizations/${orgId}`, orgData);
+    return this.withAuth(token).patch(`/ops/organizations/profiles/${orgId}`, orgData);
   }
 
   async deleteOrganizationOps(token: string, orgId: string) {
-    return this.withAuth(token).delete(`/ops/organizations/${orgId}`);
+    return this.withAuth(token).delete(`/ops/organizations/profiles/${orgId}`);
   }
 
   async updateOrganizationStatusOps(token: string, orgId: string, status: string) {
-    return this.withAuth(token).patch(`/ops/organizations/${orgId}/status`, null, { params: { status } });
+    return this.withAuth(token).patch(`/ops/organizations/profiles/${orgId}/status`, null, { params: { status } });
   }
 
   async getSettingsOps(token: string, orgId: string) {
-    return this.withAuth(token).get(`/ops/organizations/${orgId}/settings`);
+    return this.withAuth(token).get(`/ops/organizations/settings/${orgId}`);
   }
 
   async updateSettingsOps(token: string, orgId: string, settingsData: any) {
-    return this.withAuth(token).patch(`/ops/organizations/${orgId}/settings`, settingsData);
-  }
-
-  async getAuditLogsOps(token: string, query?: any) {
-    return this.withAuth(token).get('/ops/auditing/logs', { params: query });
-  }
-
-  async getOrgAuditLogsOps(token: string, orgId: string, query?: any) {
-    return this.withAuth(token).get(`/ops/organizations/${orgId}/auditing/logs`, { params: query });
+    return this.withAuth(token).patch(`/ops/organizations/settings/${orgId}`, settingsData);
   }
 }
 
@@ -502,32 +463,33 @@ export class ApiDebtorsClient extends ApiClientHelper {
   }
 
   async getDebtors(token: string, organizationId: string, query?: any) {
-    return this.withAuth(token).get(`/organizations/${organizationId}/debtors`, { params: query });
+    return this.withAuth(token).get(`/v1/debtors/profiles/orgs/${organizationId}`, { params: query });
   }
 
   async getDebtor(token: string, organizationId: string, debtorId: string) {
-    return this.withAuth(token).get(`/organizations/${organizationId}/debtors/${debtorId}`);
+    return this.withAuth(token).get(`/v1/debtors/profiles/orgs/${organizationId}/${debtorId}`);
   }
 
   async createDebtor(token: string, organizationId: string, debtorData: any) {
-    return this.withAuth(token).post(`/organizations/${organizationId}/debtors`, debtorData);
+    return this.withAuth(token).post(`/v1/debtors/profiles/orgs/${organizationId}`, debtorData);
   }
 
   async updateDebtor(token: string, organizationId: string, debtorId: string, debtorData: any) {
-    return this.withAuth(token).patch(`/organizations/${organizationId}/debtors/${debtorId}`, debtorData);
+    return this.withAuth(token).patch(`/v1/debtors/profiles/orgs/${organizationId}/${debtorId}`, debtorData);
   }
 
   async deleteDebtor(token: string, organizationId: string, debtorId: string) {
-    return this.withAuth(token).delete(`/organizations/${organizationId}/debtors/${debtorId}`);
+    return this.withAuth(token).delete(`/v1/debtors/profiles/orgs/${organizationId}/${debtorId}`);
   }
 
-  async inviteDebtor(token: string, organizationId: string | any, debtorId?: string, inviteData?: any) {
-    if (arguments.length === 3) {
-      return this.withAuth(token).post(`/debtors/${organizationId}/invite`, debtorId);
-    }
-    return this.withAuth(token).post(`/organizations/${organizationId}/debtors/${debtorId}/invite`, inviteData);
+  async inviteDebtor(token: string, organizationId: string, debtorId: string, inviteData: any) {
+    return this.withAuth(token).post(`/v1/debtors/profiles/orgs/${organizationId}/${debtorId}/invite`, inviteData);
   }
 
+  /**
+   * Consumer self-service profile. The consumer portal was deferred past the pilot and no
+   * self-service profile route exists yet; the only caller is the skipped debtor-lifecycle journey.
+   */
   async getMyProfile(token: string, organizationId: string) {
     return this.withAuth(token).get(`/organizations/${organizationId}/debtors/my-profile`);
   }
@@ -539,31 +501,31 @@ export class ApiDebtsClient extends ApiClientHelper {
   }
 
   async getDebts(token: string, organizationId: string, query?: any) {
-    return this.withAuth(token).get(`/organizations/${organizationId}/debts`, { params: query });
+    return this.withAuth(token).get(`/v1/debts/debts/orgs/${organizationId}`, { params: query });
   }
 
   async getDebt(token: string, organizationId: string, debtId: string) {
-    return this.withAuth(token).get(`/organizations/${organizationId}/debts/${debtId}`);
+    return this.withAuth(token).get(`/v1/debts/debts/orgs/${organizationId}/${debtId}`);
   }
 
   async createDebt(token: string, organizationId: string, debtData: any) {
-    return this.withAuth(token).post(`/organizations/${organizationId}/debts`, debtData);
+    return this.withAuth(token).post(`/v1/debts/debts/orgs/${organizationId}`, debtData);
   }
 
   async getMyDebts(token: string, organizationId: string) {
-    return this.withAuth(token).get(`/organizations/${organizationId}/debts/my-debts`);
+    return this.withAuth(token).get(`/v1/debts/debts/orgs/${organizationId}/my-debts`);
   }
 
   async getPortfolios(token: string, organizationId: string, query?: any) {
-    return this.withAuth(token).get(`/organizations/${organizationId}/portfolios`, { params: query });
+    return this.withAuth(token).get(`/v1/debts/portfolios/orgs/${organizationId}`, { params: query });
   }
 
   async createPortfolio(token: string, organizationId: string, portfolioData: any) {
-    return this.withAuth(token).post(`/organizations/${organizationId}/portfolios`, portfolioData);
+    return this.withAuth(token).post(`/v1/debts/portfolios/orgs/${organizationId}`, portfolioData);
   }
 
   async updateDebt(organizationId: string, debtId: string, debtData: any, token: string) {
-    return this.withAuth(token).patch(`/organizations/${organizationId}/debts/${debtId}`, debtData);
+    return this.withAuth(token).patch(`/v1/debts/debts/orgs/${organizationId}/${debtId}`, debtData);
   }
 }
 
@@ -573,35 +535,35 @@ export class ApiWorkflowsClient extends ApiClientHelper {
   }
 
   async getWorkflowRules(organizationId: string, query: any, token: string) {
-    return this.withAuth(token).get(`/organizations/${organizationId}/workflows/rules`, { params: query });
+    return this.withAuth(token).get(`/v1/workflows/rules/orgs/${organizationId}`, { params: query });
   }
 
   async getWorkflowRule(organizationId: string, ruleId: string, token: string) {
-    return this.withAuth(token).get(`/organizations/${organizationId}/workflows/rules/${ruleId}`);
+    return this.withAuth(token).get(`/v1/workflows/rules/orgs/${organizationId}/${ruleId}`);
   }
 
   async createWorkflowRule(organizationId: string, ruleData: any, token: string) {
-    return this.withAuth(token).post(`/organizations/${organizationId}/workflows/rules`, ruleData);
+    return this.withAuth(token).post(`/v1/workflows/rules/orgs/${organizationId}`, ruleData);
   }
 
   async updateWorkflowRule(organizationId: string, ruleId: string, ruleData: any, token: string) {
-    return this.withAuth(token).patch(`/organizations/${organizationId}/workflows/rules/${ruleId}`, ruleData);
+    return this.withAuth(token).patch(`/v1/workflows/rules/orgs/${organizationId}/${ruleId}`, ruleData);
   }
 
   async deleteWorkflowRule(organizationId: string, ruleId: string, token: string) {
-    return this.withAuth(token).delete(`/organizations/${organizationId}/workflows/rules/${ruleId}`);
+    return this.withAuth(token).delete(`/v1/workflows/rules/orgs/${organizationId}/${ruleId}`);
   }
 
   async toggleWorkflowRule(organizationId: string, ruleId: string, token: string) {
-    return this.withAuth(token).patch(`/organizations/${organizationId}/workflows/rules/${ruleId}/toggle`);
+    return this.withAuth(token).patch(`/v1/workflows/rules/orgs/${organizationId}/${ruleId}/toggle`);
   }
 
   async getWorkflowExecutions(organizationId: string, query: any, token: string) {
-    return this.withAuth(token).get(`/organizations/${organizationId}/workflows/executions`, { params: query });
+    return this.withAuth(token).get(`/v1/workflows/executions/orgs/${organizationId}`, { params: query });
   }
 
   async getWorkflowExecution(organizationId: string, executionId: string, token: string) {
-    return this.withAuth(token).get(`/organizations/${organizationId}/workflows/executions/${executionId}`);
+    return this.withAuth(token).get(`/v1/workflows/executions/orgs/${organizationId}/${executionId}`);
   }
 }
 

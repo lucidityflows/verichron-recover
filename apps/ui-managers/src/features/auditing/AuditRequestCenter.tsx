@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ShieldCheck,
   ChevronRight,
-  Calendar,
   Download,
   FileArchive,
   Clock,
@@ -49,6 +48,12 @@ export const AuditRequestCenter: React.FC = () => {
   const [lastGeneratedCount, setLastGeneratedCount] = useState(0);
   const [lastGeneratedChecksum, setLastGeneratedChecksum] = useState<string | null>(null);
   const [downloadingRequestId, setDownloadingRequestId] = useState<string | null>(null);
+  const [targetIdInput, setTargetIdInput] = useState('');
+  const [startDateInput, setStartDateInput] = useState('');
+  const [endDateInput, setEndDateInput] = useState('');
+  const [briefDate, setBriefDate] = useState(
+    new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+  );
 
   const auditTypes = [
     {
@@ -212,15 +217,22 @@ export const AuditRequestCenter: React.FC = () => {
     setGeneratedAuditName(auditNames[selectedAuditType]);
     setGenerationStatus('generating');
     try {
+      // Ensure the pending request can be observed by the status watcher effect.
+      setHistoryStatusFilter('ALL');
+      setHistorySearch('');
+      setHistoryPage(1);
+
       const created = await createAuditRequest({
         requestType: selectedAuditType,
         targetType: targetTypeByAuditType[selectedAuditType],
+        targetId: targetIdInput || undefined,
+        startDate: startDateInput || undefined,
+        endDate: endDateInput || undefined,
         format: 'JSON',
       });
       setGeneratedRequestId(created.id);
       setLastGeneratedChecksum(null);
       setPendingRequestId(created.id);
-      setHistoryPage(1);
       await refetchRequests();
       toast.info('Audit request submitted', {
         description: 'Generation is running in the background.',
@@ -326,6 +338,8 @@ export const AuditRequestCenter: React.FC = () => {
                       <input
                         type="text"
                         placeholder="Search by SSN, Account #, or Name..."
+                        value={targetIdInput}
+                        onChange={(event) => setTargetIdInput(event.target.value)}
                         className="w-full pl-10 pr-4 py-2.5 text-sm rounded-lg border border-border bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                       />
                     </div>
@@ -334,16 +348,27 @@ export const AuditRequestCenter: React.FC = () => {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <label className="text-xs font-bold text-foreground uppercase tracking-tight">Date Range</label>
-                      <div className="flex items-center gap-2 px-3 py-2.5 rounded-lg border border-border text-sm font-medium text-foreground cursor-pointer hover:border-primary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-                        <Calendar size={16} className="text-muted-foreground" />
-                        <span>All History</span>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="date"
+                          value={startDateInput}
+                          onChange={(event) => setStartDateInput(event.target.value)}
+                          className="w-full rounded-lg border border-border bg-card px-2 py-2 text-xs"
+                        />
+                        <input
+                          type="date"
+                          value={endDateInput}
+                          onChange={(event) => setEndDateInput(event.target.value)}
+                          className="w-full rounded-lg border border-border bg-card px-2 py-2 text-xs"
+                        />
                       </div>
                     </div>
                     <div className="space-y-2">
                       <label className="text-xs font-bold text-foreground uppercase tracking-tight">Export Format</label>
-                      <select className="w-full rounded-lg border-border bg-card text-sm font-medium text-foreground focus:ring-ring">
-                        <option>PDF (Recommended)</option>
-                        <option>Excel Spreadsheet</option>
+                      <select
+                        disabled
+                        className="w-full rounded-lg border-border bg-card text-sm font-medium text-foreground focus:ring-ring disabled:opacity-70"
+                      >
                         <option>JSON Data</option>
                       </select>
                     </div>
@@ -355,19 +380,34 @@ export const AuditRequestCenter: React.FC = () => {
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-foreground uppercase tracking-tight">Collector Selection</label>
-                    <select className="w-full rounded-lg border-border bg-card text-sm font-medium text-foreground focus:ring-ring">
-                      <option>Sarah Johnson (Collector #4521)</option>
-                      <option>Mike Davis (Collector #4522)</option>
-                      <option>Emily Chen (Collector #4523)</option>
+                    <select
+                      value={targetIdInput}
+                      onChange={(event) => setTargetIdInput(event.target.value)}
+                      className="w-full rounded-lg border-border bg-card text-sm font-medium text-foreground focus:ring-ring"
+                    >
+                      <option value="">Select collector...</option>
+                      <option value="collector-4521">Sarah Johnson (Collector #4521)</option>
+                      <option value="collector-4522">Mike Davis (Collector #4522)</option>
+                      <option value="collector-4523">Emily Chen (Collector #4523)</option>
                     </select>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <label className="text-xs font-bold text-foreground uppercase tracking-tight">Review Period</label>
-                      <div className="flex items-center gap-2 px-3 py-2.5 rounded-lg border border-border text-sm font-medium text-foreground cursor-pointer hover:border-primary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-                        <Calendar size={16} className="text-muted-foreground" />
-                        <span>Last 30 Days</span>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="date"
+                          value={startDateInput}
+                          onChange={(event) => setStartDateInput(event.target.value)}
+                          className="w-full rounded-lg border border-border bg-card px-2 py-2 text-xs"
+                        />
+                        <input
+                          type="date"
+                          value={endDateInput}
+                          onChange={(event) => setEndDateInput(event.target.value)}
+                          className="w-full rounded-lg border border-border bg-card px-2 py-2 text-xs"
+                        />
                       </div>
                     </div>
                     <div className="space-y-2">
@@ -386,10 +426,15 @@ export const AuditRequestCenter: React.FC = () => {
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-foreground uppercase tracking-tight">Portfolio Selection</label>
-                    <select className="w-full rounded-lg border-border bg-card text-sm font-medium text-foreground focus:ring-ring">
-                      <option>Chase Retail Q4 2025</option>
-                      <option>BofA Chargeoffs Q3 2025</option>
-                      <option>Medical Debt Tranche A</option>
+                    <select
+                      value={targetIdInput}
+                      onChange={(event) => setTargetIdInput(event.target.value)}
+                      className="w-full rounded-lg border-border bg-card text-sm font-medium text-foreground focus:ring-ring"
+                    >
+                      <option value="">Select portfolio...</option>
+                      <option value="portfolio-chase-q4-2025">Chase Retail Q4 2025</option>
+                      <option value="portfolio-bofa-q3-2025">BofA Chargeoffs Q3 2025</option>
+                      <option value="portfolio-medical-a">Medical Debt Tranche A</option>
                     </select>
                   </div>
 
@@ -419,18 +464,33 @@ export const AuditRequestCenter: React.FC = () => {
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-foreground uppercase tracking-tight">Portfolio Scope</label>
-                    <select className="w-full rounded-lg border-border bg-card text-sm font-medium text-foreground focus:ring-ring">
-                      <option>Chase Retail Q4 (All Accounts)</option>
-                      <option>BofA Chargeoffs (All Accounts)</option>
-                      <option>Single Account Lookup...</option>
+                    <select
+                      value={targetIdInput}
+                      onChange={(event) => setTargetIdInput(event.target.value)}
+                      className="w-full rounded-lg border-border bg-card text-sm font-medium text-foreground focus:ring-ring"
+                    >
+                      <option value="">Select scope...</option>
+                      <option value="bulk-chase-q4">Chase Retail Q4 (All Accounts)</option>
+                      <option value="bulk-bofa">BofA Chargeoffs (All Accounts)</option>
+                      <option value="bulk-single">Single Account Lookup...</option>
                     </select>
                   </div>
 
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-foreground uppercase tracking-tight">Audit Period</label>
-                    <div className="flex items-center gap-2 px-3 py-2.5 rounded-lg border border-border text-sm font-medium text-foreground cursor-pointer hover:border-primary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-                      <Calendar size={16} className="text-muted-foreground" />
-                      <span>Dec 01, 2025 – Dec 25, 2025</span>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="date"
+                        value={startDateInput}
+                        onChange={(event) => setStartDateInput(event.target.value)}
+                        className="w-full rounded-lg border border-border bg-card px-2 py-2 text-xs"
+                      />
+                      <input
+                        type="date"
+                        value={endDateInput}
+                        onChange={(event) => setEndDateInput(event.target.value)}
+                        className="w-full rounded-lg border border-border bg-card px-2 py-2 text-xs"
+                      />
                     </div>
                   </div>
 
@@ -534,13 +594,22 @@ export const AuditRequestCenter: React.FC = () => {
                     }
                     runNightlyBriefMutation.mutate({
                       organizationId,
-                      params: { briefDate: new Date().toISOString().split('T')[0] },
+                      params: { briefDate },
                     });
                   }}
                   className="px-2 py-1 text-[10px] font-bold uppercase rounded border border-border text-foreground hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {runNightlyBriefMutation.isPending ? 'Running...' : 'Run'}
                 </button>
+              </div>
+              <div className="space-y-1">
+                <label className="text-[10px] uppercase text-muted-foreground">Brief date</label>
+                <input
+                  type="date"
+                  value={briefDate}
+                  onChange={(event) => setBriefDate(event.target.value)}
+                  className="w-full rounded border border-border bg-card px-2 py-1 text-xs"
+                />
               </div>
               {latestBriefQuery.isLoading ? (
                 <p className="text-[10px] text-muted-foreground">Loading latest brief...</p>

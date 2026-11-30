@@ -155,7 +155,7 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
     const requestContext = {
       method: request.method,
       url: request.url,
-      headers: this.sanitizeHeaders(request.headers as Record<string, unknown>),
+      headers: this.sanitizeHeaders(request.headers),
       user: this.extractUserContext(request),
       activeContext: request.activeContext,
     };

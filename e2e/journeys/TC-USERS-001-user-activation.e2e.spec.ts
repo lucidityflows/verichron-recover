@@ -81,7 +81,7 @@ describe('TC-USERS-001: User Activation Flow', () => {
 
     // 1. Admin creates user (Step 1 of invite)
     const createUserResponse = await apiUsersClient.withAuth(adminToken).post(
-      `/organizations/${organizationId}/users`,
+      `/v1/users/profiles/orgs/${organizationId}`,
       {
         email: newUserEmail,
         firstName: 'New',
@@ -129,7 +129,7 @@ describe('TC-USERS-001: User Activation Flow', () => {
     const newUserEmail = `mismatch-${Date.now()}@test.com`;
     
     await apiUsersClient.withAuth(adminToken).post(
-      `/organizations/${organizationId}/users`,
+      `/v1/users/profiles/orgs/${organizationId}`,
       {
         email: newUserEmail,
         firstName: 'Mismatch',

@@ -66,7 +66,7 @@ describe('ProfilesService', () => {
       isAuthenticated: jest.fn(),
       getUser: jest.fn(),
       setUser: jest.fn(),
-    } as any;
+    };
 
     const module: TestingModule = await createSilentTestingModule({
       providers: [

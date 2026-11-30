@@ -118,7 +118,7 @@ export class OnboardingOrchestrator extends BaseOrchestrator<
 
     await this.fetchInternal(
       apiOrgsUrl,
-      '/internal/activate-organization',
+      '/internal/organizations/onboarding/activate-organization',
       'POST',
       { 
         organizationId, 

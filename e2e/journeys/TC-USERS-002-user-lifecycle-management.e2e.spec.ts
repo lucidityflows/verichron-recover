@@ -164,7 +164,7 @@ describe('TC-USERS-002: User Lifecycle Management', () => {
 
       // ACT: Invite user
       const inviteResponse = await apiUsersClient.withAuth(orgAdminToken).post(
-        `/organizations/${testOrgId}/users`,
+        `/v1/users/profiles/orgs/${testOrgId}`,
         {
           email: newUserEmail,
           firstName: 'New',

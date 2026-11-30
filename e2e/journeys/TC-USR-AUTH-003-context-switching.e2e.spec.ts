@@ -237,7 +237,7 @@ describe('TC-USR-AUTH-003: User Switches Organization Context', () => {
       const org1Permissions = payload1[JWT_CLAIMS_NAMESPACE].permissions;
 
       // ACT: Switch context to Organization 2
-      const switchResponse = await apiUsersClient.withAuth(jwt1).post('/auth/switch-context');
+      const switchResponse = await apiUsersClient.withAuth(jwt1).post('/public/users/auth/switch-context');
       expect(switchResponse.status).toBe(201);
       expect(switchResponse.body.organizations).toBeDefined();
       expect(switchResponse.body.organizations.length).toBe(2);
@@ -318,7 +318,7 @@ describe('TC-USR-AUTH-003: User Switches Organization Context', () => {
       const jwt1 = token1Response.body.accessToken;
 
       // Switch context (will return org list, but user only belongs to org1)
-      const switchResponse = await apiUsersClient.withAuth(jwt1).post('/auth/switch-context');
+      const switchResponse = await apiUsersClient.withAuth(jwt1).post('/public/users/auth/switch-context');
       expect(switchResponse.status).toBe(201);
       expect(switchResponse.body.organizations.length).toBe(1);
       expect(switchResponse.body.organizations[0].organizationId).toBe(org1.id);
@@ -422,7 +422,7 @@ describe('TC-USR-AUTH-003: User Switches Organization Context', () => {
       expect(payload1[JWT_CLAIMS_NAMESPACE].organizationId).toBe(stableOrg1.id);
 
       // ACT: Switch to second organization
-      const switchResponse = await apiUsersClient.withAuth(jwt1).post('/auth/switch-context');
+      const switchResponse = await apiUsersClient.withAuth(jwt1).post('/public/users/auth/switch-context');
       expect(switchResponse.status).toBe(201);
 
       const token2Response = await apiUsersClient.getToken(stableOrg2.id, undefined, stableOrg1.id);
@@ -450,7 +450,7 @@ describe('TC-USR-AUTH-003: User Switches Organization Context', () => {
       const jwt1 = token1Response.body.accessToken;
 
       // Switch to org2
-      await apiUsersClient.withAuth(jwt1).post('/auth/switch-context');
+      await apiUsersClient.withAuth(jwt1).post('/public/users/auth/switch-context');
       const token2Response = await apiUsersClient.getToken(stableOrg2.id, undefined, stableOrg1.id);
       expect(token2Response.status).toBe(201);
       const jwt2 = token2Response.body.accessToken;
@@ -462,7 +462,7 @@ describe('TC-USR-AUTH-003: User Switches Organization Context', () => {
       expect(payload2[JWT_CLAIMS_NAMESPACE].organizationId).toBe(stableOrg2.id);
 
       // Switch back to org1
-      await apiUsersClient.withAuth(jwt2).post('/auth/switch-context');
+      await apiUsersClient.withAuth(jwt2).post('/public/users/auth/switch-context');
       const token3Response = await apiUsersClient.getToken(stableOrg1.id, undefined, stableOrg2.id);
       expect(token3Response.status).toBe(201);
       const jwt3 = token3Response.body.accessToken;

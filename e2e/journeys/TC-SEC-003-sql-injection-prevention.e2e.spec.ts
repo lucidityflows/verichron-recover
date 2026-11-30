@@ -192,7 +192,7 @@ describe('TC-SEC-003: SQL Injection Prevention', () => {
     it('should prevent classic SQL injection in organization name filter (OR 1=1)', async () => {
       // Attempt classic SQL injection
       const maliciousName = "' OR '1'='1";
-      const response = await apiOrgsClient.withAuth(platformToken).get(`/ops/organizations?name=${encodeURIComponent(maliciousName)}`);
+      const response = await apiOrgsClient.withAuth(platformToken).get(`/ops/organizations/profiles?name=${encodeURIComponent(maliciousName)}`);
 
       // Should not return all organizations
       expect(response.status).toBe(200);
@@ -203,7 +203,7 @@ describe('TC-SEC-003: SQL Injection Prevention', () => {
     it('should prevent UNION-based SQL injection in organization query', async () => {
       // Attempt UNION injection to extract data
       const maliciousName = "' UNION SELECT id, name FROM users--";
-      const response = await apiOrgsClient.withAuth(platformToken).get(`/ops/organizations?name=${encodeURIComponent(maliciousName)}`);
+      const response = await apiOrgsClient.withAuth(platformToken).get(`/ops/organizations/profiles?name=${encodeURIComponent(maliciousName)}`);
 
       // Should not return user data or cause SQL error
       expect(response.status).toBe(200);
@@ -214,7 +214,7 @@ describe('TC-SEC-003: SQL Injection Prevention', () => {
     it('should prevent comment-based SQL injection (DROP TABLE)', async () => {
       // Attempt to execute destructive SQL
       const maliciousName = "'; DROP TABLE organizations;--";
-      const response = await apiOrgsClient.withAuth(platformToken).get(`/ops/organizations?name=${encodeURIComponent(maliciousName)}`);
+      const response = await apiOrgsClient.withAuth(platformToken).get(`/ops/organizations/profiles?name=${encodeURIComponent(maliciousName)}`);
 
       // Should not cause SQL error or drop table
       expect(response.status).toBe(200);
@@ -229,7 +229,7 @@ describe('TC-SEC-003: SQL Injection Prevention', () => {
     it('should prevent boolean-based blind SQL injection', async () => {
       // Attempt blind injection
       const maliciousName = "' AND 1=1--";
-      const response = await apiOrgsClient.withAuth(platformToken).get(`/ops/organizations?name=${encodeURIComponent(maliciousName)}`);
+      const response = await apiOrgsClient.withAuth(platformToken).get(`/ops/organizations/profiles?name=${encodeURIComponent(maliciousName)}`);
 
       // Should not return all organizations
       expect(response.status).toBe(200);
@@ -240,7 +240,7 @@ describe('TC-SEC-003: SQL Injection Prevention', () => {
     it('should prevent SQL injection in organization ID path parameter', async () => {
       // Attempt injection via path parameter
       const maliciousId = "' OR '1'='1";
-      const response = await apiOrgsClient.withAuth(platformToken).get(`/ops/organizations/${encodeURIComponent(maliciousId)}`);
+      const response = await apiOrgsClient.withAuth(platformToken).get(`/ops/organizations/profiles/${encodeURIComponent(maliciousId)}`);
 
       // Should return 400 (invalid UUID format) or 404, NOT 500 or data leak
       expect([400, 404]).toContain(response.status);
@@ -249,7 +249,7 @@ describe('TC-SEC-003: SQL Injection Prevention', () => {
 
     it('should accept valid organization name query (control test)', async () => {
       // Verify normal queries work
-      const response = await apiOrgsClient.withAuth(platformToken).get('/ops/organizations?name=SQL Test Agency');
+      const response = await apiOrgsClient.withAuth(platformToken).get('/ops/organizations/profiles?name=SQL Test Agency');
 
       // Should find the test organization
       expect(response.status).toBe(200);
@@ -354,7 +354,7 @@ describe('TC-SEC-003: SQL Injection Prevention', () => {
     it('should prevent SQL injection in user ID path parameter', async () => {
       // Attempt injection via user ID path
       const maliciousId = "' OR '1'='1";
-      const response = await apiUsersClient.withAuth(platformToken).get(`/ops/users/${encodeURIComponent(maliciousId)}`);
+      const response = await apiUsersClient.withAuth(platformToken).get(`/ops/users/profiles/${encodeURIComponent(maliciousId)}`);
 
       // Should return 400 or 404, NOT 500 or data leak
       expect([400, 404]).toContain(response.status);
@@ -397,7 +397,7 @@ describe('TC-SEC-003: SQL Injection Prevention', () => {
 
     it('should accept valid user ID path parameter (control test)', async () => {
       // Verify normal user lookup works
-      const response = await apiUsersClient.withAuth(platformToken).get(`/ops/users/${testUserId}`);
+      const response = await apiUsersClient.withAuth(platformToken).get(`/ops/users/profiles/${testUserId}`);
 
       // Should find the specific user
       expect(response.status).toBe(200);

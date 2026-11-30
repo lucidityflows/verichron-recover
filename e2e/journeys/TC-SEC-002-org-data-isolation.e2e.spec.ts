@@ -232,7 +232,7 @@ describe('TC-ORG-PROFILE-005: User Can Only See Own Organization Data', () => {
       // 2. Act & Assert: Get org details (x-org-id header optional when accessing own org)
       const getOwnOrgResponse = await apiOrgsClient
         .withAuth(orgAJwt)
-        .get(`/organizations/${orgA.id}`);
+        .get(`/v1/organizations/profiles/${orgA.id}`);
 
       // 3. Assert: User can access their own organization
       expect(getOwnOrgResponse.status).toBe(200);
@@ -243,7 +243,7 @@ describe('TC-ORG-PROFILE-005: User Can Only See Own Organization Data', () => {
       // Guard should extract orgId from route param and deny access
       const getOtherOrgResponse = await apiOrgsClient
         .withAuth(orgAJwt)
-        .get(`/organizations/${orgB.id}`);
+        .get(`/v1/organizations/profiles/${orgB.id}`);
 
       // 5. Assert: Request should be denied (403 Forbidden or 404 Not Found)
       expect([403, 404]).toContain(getOtherOrgResponse.status);
@@ -288,7 +288,7 @@ describe('TC-ORG-PROFILE-005: User Can Only See Own Organization Data', () => {
       // 2. Act: Attempt to spoof x-org-id header to access Org B
       const spoofedResponse = await apiOrgsClient
         .withAuth(orgAJwt)
-        .get(`/organizations/${orgB.id}`, { headers: { 'x-org-id': orgB.id } }); // Spoofed header
+        .get(`/v1/organizations/profiles/${orgB.id}`, { headers: { 'x-org-id': orgB.id } }); // Spoofed header
 
       // 3. Assert: Request should be denied with 403 Forbidden
       // The org-context guard should detect the mismatch between JWT org and header org
@@ -335,7 +335,7 @@ describe('TC-ORG-PROFILE-005: User Can Only See Own Organization Data', () => {
       // 2. Act: Get list of organizations
       const listResponse = await apiOrgsClient
         .withAuth(orgAJwt)
-        .get('/organizations');
+        .get('/v1/organizations/profiles');
 
       // 3. Assert: Response should only contain Org A, not Org B
       expect(listResponse.status).toBe(200);
@@ -403,10 +403,10 @@ describe('TC-ORG-PROFILE-005: User Can Only See Own Organization Data', () => {
       const ownOrgAttempts = await Promise.all([
         apiOrgsClient
           .withAuth(orgAJwt)
-          .get(`/organizations/${stableOrgA.id}`),
+          .get(`/v1/organizations/profiles/${stableOrgA.id}`),
         apiOrgsClient
           .withAuth(orgAJwt)
-          .get(`/organizations/${stableOrgA.id}`),
+          .get(`/v1/organizations/profiles/${stableOrgA.id}`),
       ]);
 
       // 3. Assert: Both attempts succeed
@@ -418,10 +418,10 @@ describe('TC-ORG-PROFILE-005: User Can Only See Own Organization Data', () => {
       const otherOrgAttempts = await Promise.all([
         apiOrgsClient
           .withAuth(orgAJwt)
-          .get(`/organizations/${stableOrgB.id}`),
+          .get(`/v1/organizations/profiles/${stableOrgB.id}`),
         apiOrgsClient
           .withAuth(orgAJwt)
-          .get(`/organizations/${stableOrgB.id}`),
+          .get(`/v1/organizations/profiles/${stableOrgB.id}`),
       ]);
 
       // 5. Assert: Both attempts denied

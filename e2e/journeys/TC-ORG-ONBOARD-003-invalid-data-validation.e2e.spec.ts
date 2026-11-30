@@ -93,7 +93,7 @@ describe('TC-ORG-ONBOARD-003: Onboarding with Invalid Data Fails Validation', ()
       // ACT
       const response = await apiOrganizationsClient
         .withAuth(platformAdminJwt)
-        .post('/onboarding', invalidData);
+        .post('/v1/organizations/onboarding', invalidData);
 
       // ASSERT
       expect(response.status).toBe(400);
@@ -123,7 +123,7 @@ describe('TC-ORG-ONBOARD-003: Onboarding with Invalid Data Fails Validation', ()
       // ACT
       const response = await apiOrganizationsClient
         .withAuth(platformAdminJwt)
-        .post('/onboarding', invalidData);
+        .post('/v1/organizations/onboarding', invalidData);
 
       // ASSERT
       expect(response.status).toBe(400);
@@ -153,7 +153,7 @@ describe('TC-ORG-ONBOARD-003: Onboarding with Invalid Data Fails Validation', ()
       // ACT
       const response = await apiOrganizationsClient
         .withAuth(platformAdminJwt)
-        .post('/onboarding', invalidData);
+        .post('/v1/organizations/onboarding', invalidData);
 
       // ASSERT
       expect(response.status).toBe(400);
@@ -183,7 +183,7 @@ describe('TC-ORG-ONBOARD-003: Onboarding with Invalid Data Fails Validation', ()
       // ACT
       const response = await apiOrganizationsClient
         .withAuth(platformAdminJwt)
-        .post('/onboarding', invalidData);
+        .post('/v1/organizations/onboarding', invalidData);
 
       // ASSERT
       expect(response.status).toBe(400);
@@ -223,7 +223,7 @@ describe('TC-ORG-ONBOARD-003: Onboarding with Invalid Data Fails Validation', ()
         // ACT
         const response = await apiOrganizationsClient
           .withAuth(platformAdminJwt)
-          .post('/onboarding', invalidData);
+          .post('/v1/organizations/onboarding', invalidData);
 
         // ASSERT
         expect(response.status).toBe(400);
@@ -254,7 +254,7 @@ describe('TC-ORG-ONBOARD-003: Onboarding with Invalid Data Fails Validation', ()
       // ACT
       const response = await apiOrganizationsClient
         .withAuth(platformAdminJwt)
-        .post('/onboarding', invalidData);
+        .post('/v1/organizations/onboarding', invalidData);
 
       // ASSERT
       expect(response.status).toBe(400);
@@ -284,7 +284,7 @@ describe('TC-ORG-ONBOARD-003: Onboarding with Invalid Data Fails Validation', ()
       // ACT
       const response = await apiOrganizationsClient
         .withAuth(platformAdminJwt)
-        .post('/onboarding', invalidData);
+        .post('/v1/organizations/onboarding', invalidData);
 
       // ASSERT
       expect(response.status).toBe(400);
@@ -318,7 +318,7 @@ describe('TC-ORG-ONBOARD-003: Onboarding with Invalid Data Fails Validation', ()
       // ACT
       const response = await apiOrganizationsClient
         .withAuth(platformAdminJwt)
-        .post('/onboarding', invalidData);
+        .post('/v1/organizations/onboarding', invalidData);
 
       // ASSERT
       expect(response.status).toBe(400);
@@ -348,7 +348,7 @@ describe('TC-ORG-ONBOARD-003: Onboarding with Invalid Data Fails Validation', ()
       // ACT
       const response = await apiOrganizationsClient
         .withAuth(platformAdminJwt)
-        .post('/onboarding', invalidData);
+        .post('/v1/organizations/onboarding', invalidData);
 
       // ASSERT
       expect(response.status).toBe(400);
@@ -378,7 +378,7 @@ describe('TC-ORG-ONBOARD-003: Onboarding with Invalid Data Fails Validation', ()
       // ACT
       const response = await apiOrganizationsClient
         .withAuth(platformAdminJwt)
-        .post('/onboarding', invalidData);
+        .post('/v1/organizations/onboarding', invalidData);
 
       // ASSERT: Should be rejected with 400 Bad Request
       expect(response.status).toBe(400);
@@ -408,7 +408,7 @@ describe('TC-ORG-ONBOARD-003: Onboarding with Invalid Data Fails Validation', ()
       // ACT
       const response = await apiOrganizationsClient
         .withAuth(platformAdminJwt)
-        .post('/onboarding', invalidData);
+        .post('/v1/organizations/onboarding', invalidData);
 
       // ASSERT
       expect(response.status).toBe(400);
@@ -448,7 +448,7 @@ describe('TC-ORG-ONBOARD-003: Onboarding with Invalid Data Fails Validation', ()
       // ACT
       const response = await apiOrganizationsClient
         .withAuth(platformAdminJwt)
-        .post('/onboarding', invalidData);
+        .post('/v1/organizations/onboarding', invalidData);
 
       // ASSERT
       expect(response.status).toBe(400);
@@ -478,7 +478,7 @@ describe('TC-ORG-ONBOARD-003: Onboarding with Invalid Data Fails Validation', ()
       // ACT
       const response = await apiOrganizationsClient
         .withAuth(platformAdminJwt)
-        .post('/onboarding', invalidData);
+        .post('/v1/organizations/onboarding', invalidData);
 
       // ASSERT
       expect(response.status).toBe(400);

@@ -52,7 +52,7 @@ The `api-organizations` microservice is essential for the multi-tenant architect
 ## Getting Started
 
 ### Prerequisites
-- Node.js 20+
+- Node.js 22+
 - PostgreSQL 16+
 - pnpm 9+
 - GCP Pub/Sub emulator (for local dev)

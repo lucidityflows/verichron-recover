@@ -28,6 +28,12 @@ jobs:
       - name: Build Dependencies
         run: pnpm --filter "./packages/**" --filter "./libs/**" build
 
+      # injectWorkspacePackages copies shared packages into each app at install
+      # time, before they are built. Installing again links the built dist/
+      # output into those copies; this is the same sequence as the README setup.
+      - name: Link Built Workspace Packages
+        run: pnpm install --frozen-lockfile
+
       - name: Run Lint
         run: pnpm lint
 

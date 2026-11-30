@@ -1,127 +1,110 @@
-# Verichron Recover — Enterprise FinTech Reference Architecture
+# Recover
 
-**A cloud-native, multi-tenant enterprise debt recovery SaaS architecture featuring proactive regulatory compliance gating, sub-5ms Redis CQRS consumer read models, and a dual-layer cryptographic & Vertex AI audit engine.**
+**A multi-tenant debt recovery platform for collection agencies and the consumers who owe them, built by one person between June 2025 and March 2026, and never launched.**
 
-> **Architectural Archive Notice**
->
-> **Verichron Recover** was engineered by **Robert Torres** (Founder & Lead Systems Architect, [Verichron Inc.](https://verichroninc.com)) to near-release readiness before making the strategic decision **not to bring the platform to market**. Entering regulated B2B debt recovery carries ongoing compliance operations and enterprise sales cycles that would have competed directly with Verichron Inc.’s flagship commercial release: **[Verichron](https://verichroninc.com)**, an air-gapped iOS digital forensics workbench.
->
-> Rather than leave a substantial distributed systems architecture unexamined in a private repository, this codebase and its design documentation are curated and published as an open **Architectural Reference Archive** (`VR-ARC-2026-01`).
+Recover was built toward a pilot with three small agencies. In early 2026 its author, Robert Torres, decided not to take it to market, and its cloud environments were shut down in May 2026. It is published here as a code example: twelve backend services, six front ends and the end-to-end tests that prove the rules they keep. The repository was cleaned of real details before publication.
 
----
+## Read first
 
-## Executive Overview
+- **[Recover](https://lucidityflows.github.io/recover-white-paper.pdf)**, the white paper: why it was built, what it became, why it stopped, and what it taught.
+- **[Recover: Design of a Multi-Tenant Debt Recovery Platform](https://lucidityflows.github.io/recover-technical-paper.pdf)**, the technical paper: every major design decision, with a status register that checks each claim against this code ([on GitHub](https://github.com/lucidityflows/lucidityflows.github.io/blob/main/content/recover-white-paper/WHITE-PAPER.md), [register](https://github.com/lucidityflows/lucidityflows.github.io/blob/main/content/recover-white-paper/STATUS.md)).
 
-The debt recovery industry largely operates on legacy monolithic software where statutory compliance (FDCPA, CFPB Regulation F, TCPA, FCRA, SOC 2, and GDPR) is treated as an after-the-fact reporting exercise rather than a runtime invariant.
-
-**Verichron Recover** was architected from first principles as a **PNPM workspace monorepo** comprising **12 domain-isolated NestJS microservices**, **6 role-scoped React (Vite) micro-frontends**, and **13 shared workspace packages**. Each microservice enforces a strict Domain-Driven Design (DDD) bounded context with its own isolated PostgreSQL 16 database, communicating asynchronously via **Google Cloud Pub/Sub** event choreography and **HMAC-SHA256** signed internal orchestrators.
-
-### Core Architectural Innovations
-
-1. **The "Pure Debt" Ledger vs. Tactical Collector Workstation**:
-   - Decouples immutable financial chain-of-title and 50-state Statute of Limitations calculations (`api-debts`, `api-transactions`) from high-frequency operational collector queues and dial attempts (`api-collectors`), eliminating PostgreSQL MVCC write-amplification on the core financial ledger.
-2. **Tri-Tier Context Authorization & Sub-5ms Cross-Agency Consumer CQRS**:
-   - Enforces strict SOC 2 CC6.1 logical isolation between collection agencies (`ORG_USER`) while enabling consumer debtors (`DEBTOR_USER`) to view and settle accounts across multiple agencies in a single unified portal (`ui-consumers`) under GDPR Article 15 & FCRA § 604.
-   - Solves cross-service ownership queries without violating bounded contexts via an event-driven **Redis 7 CQRS Read Model** (`DebtIndexService`) that serves cross-agency debtor queries in **< 5ms**.
-3. **"Block, Don't Flag" Proactive Regulatory Gatekeeper**:
-   - Splits responsibility between *The Brain* (`api-organizations` policy configuration) and *The Bouncer* (`api-communications` zero-latency runtime enforcement).
-   - Evaluates the **5 Iron Rules** (FDCPA 08:00–21:00 debtor local time window, CFPB Reg F 7-in-7 call frequency cap, Cease & Desist, channel consent, and state-level overrides) before dispatch, exposing `POST /compliance/check` to physically disable workstation UI controls before a statutory violation can occur.
-4. **Dual-Layer Vertical AI Cryptographic Audit Engine (`api-audits`)**:
-   - **Layer 1 (Deterministic Evidence)**: Monthly range-partitioned PostgreSQL tables embedding self-contained `actor_snapshot` JSONB (*"The Ghost User Fix"*), minimal `{ old, new }` delta `changes` (*"The Storage Bloat Fix"*), and SHA-256 `prev_hash` cryptographic chaining. Partitions automatically offload after 90 days to **GCS Parquet** and **BigQuery External Tables** for 7-year court-admissible retention without transactional RAM bloat.
-   - **Layer 2 (Agentic Intelligence)**: Nightly BigQuery pre-aggregation paired with **Vertex AI (Gemini Flash)** anomaly analysis to surface after-hours access patterns and compliance drift in the Manager's Morning Brief.
-5. **Global/Local Creditor Master & Vertex AI Entity Resolution**:
-   - Dual-entity master data governance (`GlobalCreditor` platform Gold List + tenant-scoped `Creditor` + `CreditorConflict` queue) using `VertexAiEntityMatcherService` with deterministic Levenshtein fallback.
+The design documents in `docs/` were written while the system was being built and describe more than was finished. Where they and the code differ, the register says which is which: Implemented, Partial, Designed only or Not built.
 
 ---
 
-## System Topology
+## What it shows
 
-### 1. Backend Microservices (`apps/api-*`)
+1. **Agencies kept apart; consumers allowed across.** Every staff token is fenced to one agency and checked on every request. A consumer who owes debts to several agencies signs in once and sees them together, through a separate read model built only from events, so no agency-facing query crosses the line. The consumer owns their own information and decides what each agency receives.
+2. **Contact rules enforced at the moment of sending.** Every collection email and text message is checked on the server immediately before dispatch: permitted hours in the consumer's time zone, contact frequency, and requests to stop. Voice calls were not yet checked when development ended.
+3. **The money kept apart from the daily work.** The debt ledger holds no collector, queue or dial-attempt state, so reassigning work never touches the financial record.
+4. **A model that proposes and a person who decides.** Imported creditors are matched to a platform-wide list with Vertex AI, with a deterministic fallback. Nothing is merged automatically; every likely match goes to a person.
+5. **A history that shows when it has been changed.** Audit records are linked by SHA-256 to the previous record about the same entity, so a partial edit breaks the chain.
+6. **Tests that prove promises, not functions.** The journey tests start from a written list of system rules ([`e2e/docs/system-rules.md`](e2e/docs/system-rules.md)): what an agency needs, what compliance requires, and what the product promises. Each test is tied to the rule it proves and runs against the whole system in Docker. CI runs 160 journey cases: 156 pass, one is skipped (the consumer lifecycle, which waited on the deferred consumer portal) and three are marked to-do (dunning stop-work cases, written but not enabled).
 
-Each microservice owns an isolated database schema and generates an OpenAPI specification (`generate-openapi.ts`) consumed by **Orval** to produce type-safe frontend clients.
+---
 
-| Service | Bounded Context | Persistence Tier | Primary Responsibility & Documentation |
+## System topology
+
+A PNPM monorepo: 12 NestJS services, 6 React (Vite) front ends and 13 shared packages. Each service is a bounded context with its own logical PostgreSQL database; in staging these shared one Cloud SQL instance, with separate instances planned after the pilot. Services communicate through Google Cloud Pub/Sub events and request/reply orchestration, with HMAC-signed internal HTTP calls.
+
+### Backend services (`apps/api-*`)
+
+| Service | Context | Storage | Responsibility |
 | :--- | :--- | :--- | :--- |
-| **`api-users`** | Identity & Access (IAM) | PostgreSQL (`users_db`) | Tri-tier identities (`PLATFORM_USER`, `ORG_USER`, `DEBTOR_USER`), MFA, sessions, and RBAC ([README](apps/api-users/README.md)) |
-| **`api-organizations`** | Tenant & Policy Brain | PostgreSQL (`organizations_db`) + Redis | Tenant lifecycle, hierarchical corporate teams, dynamic JSONB compliance policy, and Socket.IO Redis bridge ([README](apps/api-organizations/README.md)) |
-| **`api-debts`** | Financial Ledger | PostgreSQL (`debts_db`) + Redis CQRS | "Pure Debt" ledger, portfolio imports, 50-state SOL calculator, Global/Local Creditor Master & Vertex AI matching ([README](apps/api-debts/README.md)) |
-| **`api-debtors`** | Consumer PII Vault | PostgreSQL (`debtors_db`) | Consumer identity, PII isolation, skip-tracing choreography, consent preferences, and `debtorId → userId` linking ([README](apps/api-debtors/README.md)) |
-| **`api-transactions`** | Money & Legal State | PostgreSQL (`transactions_db`) | Stripe payment processing, installment plans, multi-round `SettlementOffer` history, and Chapter 7/11/13 `BankruptcyFiling` automatic stays ([README](apps/api-transactions/README.md)) |
-| **`api-collectors`** | Tactical Workstation | PostgreSQL (`collectors_db`) + Redis | "Operational Brain" managing prioritized work queues, Debtor-360 focus orchestration, skills, territories, and action logs ([README](apps/api-collectors/README.md)) |
-| **`api-communications`** | Compliant Dispatch | PostgreSQL (`communications_db`) + MongoDB | Omni-channel dispatch (Email, SMS, Letter) and the "Block, Don't Flag" 5 Iron Rules compliance gatekeeper ([README](apps/api-communications/README.md)) |
-| **`api-voice`** | Telephony Connector | PostgreSQL (`voice_db`) | Twilio WebRTC JWTs, click-to-call routing, dual-party call recording disclosures, and real-time DNC enforcement ([README](apps/api-voice/README.md)) |
-| **`api-workflows`** | Declarative Rules | PostgreSQL (`workflows_db`) | Rules engine defining **WHAT** to automate and **WHEN** across dunning cadences and stage transitions ([README](apps/api-workflows/README.md)) |
-| **`api-automations`** | Execution Engine | PostgreSQL (`automations_db`) | High-throughput worker engine handling **HOW** automated collector assignments and batch escalations execute ([README](apps/api-automations/README.md)) |
-| **`api-analytics`** | BI & Read Orchestration | PostgreSQL (`analytics_db`) + Redis Cache | 15+ Pub/Sub scatter-gather event orchestrators computing recovery trends, geographic creditor/debtor flows, and leaderboards ([README](apps/api-analytics/README.md)) |
-| **`api-audits`** | Cryptographic Auditing | Partitioned Postgres → GCS Parquet → BigQuery | Hash-chained immutable evidence logs, 90-day Parquet archival, Audit Request Center, and Vertex AI compliance briefs ([Proposal](docs/proposals/AUDITS-API-PROPOSAL.md)) |
+| **`api-users`** | Identity and access | PostgreSQL | Platform, agency-staff and consumer identities; roles and permissions; context switching ([README](apps/api-users/README.md)) |
+| **`api-organizations`** | Agencies and policy | PostgreSQL + Redis | Agency lifecycle and onboarding, teams, compliance settings, real-time notifications ([README](apps/api-organizations/README.md)) |
+| **`api-debts`** | Debt ledger | PostgreSQL + Redis | Debts and portfolio imports, statute-of-limitations calculation, creditor list and AI matching ([README](apps/api-debts/README.md)) |
+| **`api-debtors`** | Consumer records | PostgreSQL | Consumer identity and personal data, consent preferences, linking consumers to their sign-in ([README](apps/api-debtors/README.md)) |
+| **`api-transactions`** | Money and legal state | PostgreSQL | Stripe payments and installment plans, settlement offers, bankruptcy records ([README](apps/api-transactions/README.md)) |
+| **`api-collectors`** | Collector work | PostgreSQL + Redis | Work queues, the single view of a consumer, skills, territories and activity ([README](apps/api-collectors/README.md)) |
+| **`api-communications`** | Sending | PostgreSQL + MongoDB | Email and SMS, with contact rules checked at the moment of sending; message log ([README](apps/api-communications/README.md)) |
+| **`api-voice`** | Telephony | PostgreSQL | Twilio calling on each agency's own account; in progress when development ended ([README](apps/api-voice/README.md)) |
+| **`api-workflows`** | Rules | PostgreSQL + Redis | What to automate and when: dunning cadences and stage transitions, with delayed jobs on BullMQ ([README](apps/api-workflows/README.md)) |
+| **`api-automations`** | Execution | — | How automated assignments and escalations run ([README](apps/api-automations/README.md)) |
+| **`api-analytics`** | Reporting | Redis | Analytics assembled across services by event orchestration |
+| **`api-audits`** | Audit | Partitioned PostgreSQL | Hash-chained audit records, chain verification, audit packages built in the background; long-term archive in progress ([README](apps/api-audits/README.md)) |
 
-### 2. Role-Scoped Micro-Frontends (`apps/ui-*`)
+### Front ends (`apps/ui-*`)
 
-| Application | Target Persona | Architectural Role |
+| Application | For | What it is |
 | :--- | :--- | :--- |
-| **`ui-collectors`** | Collection Specialists | Keyboard-centric workstation with Debtor-360 focus view, WebRTC softphone, and 60s `useComplianceCheck` hardware-locking |
-| **`ui-managers`** | Org Admins, Managers & Leads | Portfolio Inventory, Vertex AI Creditor Resolver ("Green Strip"), Compliance Hub, Roster hierarchy, and Audit Request Center |
-| **`ui-consumers`** | Consumers / Debtors | Empathetic multi-agency self-service portal powered by sub-5ms Redis CQRS read projections |
-| **`ui-ops`** | Platform Engineers | Multi-tenant control plane, Global Creditor Gold List curation, and audited cross-tenant diagnostics |
-| **`ui-auth`** | All Personas | Centralized authentication, MFA, passwordless consumer links, and dual-role context switching |
-| **`ui-marketing`** | Public / Prospective Tenants | Product overview and self-service tenant onboarding intake |
+| **`ui-ops`** | Platform staff | Agency onboarding, roles, the shared creditor list, communications sandbox, system health, audit log |
+| **`ui-managers`** | Agency managers | A calm control panel ("quiet power"): analytics, portfolio imports, teams, compliance settings, audit requests and reports |
+| **`ui-collectors`** | Collectors | A workbench for one consumer's full history, and a "flow state" mode for working call after call |
+| **`ui-consumers`** | Consumers | A calm cross-agency portal. Screens built; connecting them to the services was planned for after the pilot |
+| **`ui-auth`** | Everyone | Shared sign-in that hands each person to the right front end |
+| **`ui-marketing`** | Prospective agencies | Public product site |
 
-### 3. Shared Workspace Libraries (`packages/*`)
+### Shared packages (`packages/*`)
 
-* **`@verichron/auth`**: Tri-tier JWT Guard chain and `@ActiveContext()` / `@OrganizationId()` extractors.
-* **`@verichron/security`**: HMAC-SHA256 service-to-service request signing and replay protection for `/internal/*` routes.
-* **`@verichron/events`**: Canonical TypeScript event payload interfaces enforced across publishers and subscribers.
-* **`@verichron/event-orchestrator`**: Asynchronous Pub/Sub scatter-gather engine with correlation IDs and reply-to topics.
-* **`@verichron/event-publisher` & `@verichron/event-subscriber`**: GCP Pub/Sub transport wrappers with `entity_id` ordering keys and idempotency.
-* **`@verichron/api-client` & `@verichron/contracts`**: Shared DTO contracts and Orval-generated React Query SDKs.
-* **`@verichron/error-handling`**: Deterministic domain exception hierarchy (`BaseException` with machine-readable error codes).
-
----
-
-## Architectural Monograph & Deep-Dive Documentation
-
-Start with the **[Project & Technical Overview](docs/PROJECT-OVERVIEW.md)** and **[API Design Principles](docs/DESIGN_PRINCIPLES.md)**, or explore specific architectural specifications:
-
-* **Multi-Tenancy & CQRS**:
-  * [Multi-Organization Debtor Access & Compliance Strategy (SOC 2, GDPR Art. 15, FCRA)](docs/MULTI-ORG-DEBTOR-COMPLIANCE-STRATEGY.md)
-  * [Redis CQRS Read-Model Architecture (`< 5ms` Cross-Agency Queries)](docs/architecture/REDIS-READ-MODEL.md)
-  * [Centralized Authentication & Tri-Tier JWT Architecture](docs/Centralized-Auth.md)
-* **Proactive Compliance & Cryptographic Auditing**:
-  * [Communication Compliance Strategy: "Block, Don't Flag" (The 5 Iron Rules)](docs/COMMUNICATION-COMPLIANCE-STRATEGY.md)
-  * [Proposal: `api-audits` — The Dual-Layer Vertical AI Compliance Engine](docs/proposals/AUDITS-API-PROPOSAL.md)
-  * [Platform Admin Audit Case Supplement](docs/proposals/PLATFORM-ADMIN-AUDIT-CASE-SUPPLEMENT.md)
-* **Domain Modeling & AI Entity Resolution**:
-  * [Debt Lifecycle Entity Architecture (SOL, Settlements, Bankruptcy Stays)](docs/architecture/DEBT-LIFECYCLE-ENTITIES.md)
-  * [Vertex AI Creditor Master & Global/Local Entity Resolution Strategy](recent-docs/APPROVED-VERTEX-AI-IMPORT-STRATEGY.md)
-  * [Collector Workstation Architecture](docs/architecture/COLLECTOR-WORKSTATION.md)
-  * [Scatter-Gather Event Orchestration Audit](docs/architecture/EVENT-ORCHESTRATION.md)
-  * [Redis Standardization Proposal (`packages/redis`)](docs/proposals/REDIS-STANDARDIZATION-PROPOSAL.md)
+* **`@verichron/auth`**: token guards and request-context extractors for the three kinds of user.
+* **`@verichron/security`**: HMAC-SHA256 signing of internal service calls.
+* **`@verichron/events`**, **`event-publisher`**, **`event-subscriber`**: event contracts and Pub/Sub transport.
+* **`@verichron/event-orchestrator`**: request/reply over Pub/Sub with correlation IDs and timeouts.
+* **`@verichron/api-client`**, **`contracts`**, **`enums`**: shared types and generated API clients.
+* **`@verichron/error-handling`**: a shared exception hierarchy with machine-readable codes.
+* **`@verichron/testing`**, **`eslint-config`**, **`tsconfig`**: shared tooling.
 
 ---
 
-## Local Verification & Reference Setup
+## Design documents
 
-All infrastructure dependencies (PostgreSQL 16 with 12 isolated databases via `scripts/postgres-init.sh`, Redis 7, MongoDB 6, and the GCP Pub/Sub emulator) are containerized in `docker-compose.test.yml`.
+Start with the [project overview](docs/PROJECT-OVERVIEW.md) and the [API design principles](docs/DESIGN_PRINCIPLES.md). These documents record the intended design; the technical paper's register records what was built.
+
+* **Multi-tenancy:** [Multi-agency consumer access](docs/MULTI-ORG-DEBTOR-COMPLIANCE-STRATEGY.md) · [Redis read model](docs/architecture/REDIS-READ-MODEL.md) · [Centralized authentication](docs/Centralized-Auth.md)
+* **Compliance and audit:** [Communication compliance ("block, don't flag")](docs/COMMUNICATION-COMPLIANCE-STRATEGY.md) · [Audit service proposal](docs/proposals/AUDITS-API-PROPOSAL.md) · [Platform admin audit supplement](docs/proposals/PLATFORM-ADMIN-AUDIT-CASE-SUPPLEMENT.md)
+* **Domain:** [Debt lifecycle entities](docs/architecture/DEBT-LIFECYCLE-ENTITIES.md) · [Creditor matching with Vertex AI](recent-docs/APPROVED-VERTEX-AI-IMPORT-STRATEGY.md) · [Collector workstation](docs/architecture/COLLECTOR-WORKSTATION.md) · [Event orchestration](docs/architecture/EVENT-ORCHESTRATION.md) · [Redis standardization proposal](docs/proposals/REDIS-STANDARDIZATION-PROPOSAL.md)
+
+---
+
+## Running it locally
+
+Requires Node 22, pnpm 9 and Docker.
 
 ```bash
-# 1. Install workspace dependencies
+# Install, build the shared packages, then install again to link their builds
 pnpm install
-
-# 2. Build shared domain packages and inject dist/ artifacts
 pnpm --filter "{packages/*}" build
 pnpm --filter "{libs/*}" build
 pnpm install
 
-# 3. Start local infrastructure containers
-docker compose -f docker-compose.test.yml up -d postgres-test redis-test mongo-test pubsub-emulator-test
-
-# 4. Run unit test suites across services
+# Lint and unit tests
+pnpm lint
 pnpm test
+
+# Journey tests: start the full stack in Docker, migrate, seed, run
+pnpm e2e:setup
+pnpm e2e migrate
+pnpm e2e seed
+pnpm e2e:test
 ```
+
+The same sequence runs in CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
 ---
 
-## Author & License
+## Author and license
 
-* **Lead Systems Architect**: **Robert Torres** — Founder, [Verichron Inc.](https://verichroninc.com) ([GitHub `@lucidityflows`](https://github.com/lucidityflows) · [Repository `lucidityflows/verichron-recover`](https://github.com/lucidityflows/verichron-recover) · `robert.torres@verichroninc.com`)
-* **License**: Copyright © Verichron Inc. All rights reserved. Published as a public architectural reference portfolio; see [LICENSE](LICENSE) for details.
+* **Robert Torres**, sole developer. Founder of [Verichron Inc.](https://verichroninc.com), which now makes Verichron, a forensic tool that runs entirely on the user's own computer. [GitHub `@lucidityflows`](https://github.com/lucidityflows) · `robert.torres@verichroninc.com`
+* **License:** Copyright © 2025–2026 Verichron Inc. All rights reserved. Published for reading as a code example; see [LICENSE](LICENSE).

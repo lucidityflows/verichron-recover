@@ -256,6 +256,14 @@ jobs:
       - name: Start E2E Infrastructure
         run: pnpm e2e:setup
 
+      # The E2E CLI separates setup, migrate and seed (see e2e/cli.ts):
+      # setup starts the containers with empty databases.
+      - name: Run Database Migrations
+        run: pnpm e2e migrate
+
+      - name: Seed System Defaults
+        run: pnpm e2e seed
+
       - name: Run E2E Integration Tests
         run: pnpm e2e:test
 

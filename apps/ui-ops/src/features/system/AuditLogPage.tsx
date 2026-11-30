@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   Shield,
   Clock,
@@ -23,6 +24,8 @@ import {
 } from '../../api/generated/audits/endpoints/ops-audits/ops-audits.js';
 import type { AuditLogResponseDto } from '../../api/generated/audits_models/auditLogResponseDto.js';
 import { format } from 'date-fns';
+import { useAuthStore } from '../../shared/store/authStore.js';
+import { customInstance } from '../../api/custom-client.js';
 
 const getActorValue = (snapshot: unknown, key: string): string | undefined => {
   if (!snapshot || typeof snapshot !== 'object') return undefined;
@@ -40,6 +43,7 @@ const getMetadataValue = (metadata: unknown, keys: string[]): string | undefined
 };
 
 export function AuditLogPage() {
+  const organizationId = useAuthStore((state) => state.organization?.id);
   const navigate = useNavigate({ from: '/audits' });
   const search = useSearch({ from: '/audits' });
   const searchQuery = search.q ?? '';
@@ -76,11 +80,128 @@ export function AuditLogPage() {
   });
   const { data: statsResponse } = useAuditsOpsControllerGetStats();
 
+  const defaultWindow = useMemo(() => {
+    const end = new Date();
+    const start = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    return {
+      startDate: start.toISOString().slice(0, 10),
+      endDate: end.toISOString().slice(0, 10),
+    };
+  }, []);
+
+  const operationalMetricsQuery = useQuery({
+    queryKey: ['audit-operational-metrics', organizationId],
+    enabled: !!organizationId,
+    queryFn: async () => {
+      return customInstance<{ data: Record<string, unknown> }>(
+        `/v1/audits/orgs/${organizationId}/metrics/operational`,
+        { method: 'GET' },
+      );
+    },
+  });
+
+  const correctnessCheckQuery = useQuery({
+    queryKey: ['audit-correctness-check', organizationId],
+    enabled: !!organizationId,
+    queryFn: async () => {
+      return customInstance<{ data: Record<string, unknown> }>(
+        `/v1/audits/orgs/${organizationId}/checks/correctness`,
+        { method: 'GET' },
+      );
+    },
+  });
+
+  const latestBriefQuery = useQuery({
+    queryKey: ['audit-latest-brief', organizationId],
+    enabled: !!organizationId,
+    queryFn: async () => {
+      return customInstance<{ data: Record<string, unknown> | null }>(
+        `/v1/audits/orgs/${organizationId}/compliance-briefs/latest`,
+        { method: 'GET' },
+      );
+    },
+  });
+
+  const deepHistoryBridgeQuery = useQuery({
+    queryKey: ['audit-history-bridge', organizationId, defaultWindow.startDate, defaultWindow.endDate],
+    enabled: !!organizationId,
+    queryFn: async () => {
+      return customInstance<{ data: { archives?: Array<Record<string, unknown>> } }>(
+        `/v1/audits/orgs/${organizationId}/history/bridge?startDate=${defaultWindow.startDate}&endDate=${defaultWindow.endDate}`,
+        { method: 'GET' },
+      );
+    },
+  });
+
+  const requestsQuery = useQuery({
+    queryKey: ['audit-requests-mini', organizationId],
+    enabled: !!organizationId,
+    queryFn: async () => {
+      return customInstance<{ data: { data?: Array<Record<string, unknown>> } }>(
+        `/v1/audits/orgs/${organizationId}/requests?page=1&pageSize=5`,
+        { method: 'GET' },
+      );
+    },
+  });
+
+  const runArchiveMutation = useMutation({
+    mutationFn: async () => {
+      return customInstance<{ data: Record<string, unknown> }>(
+        `/v1/audits/orgs/${organizationId}/archive/run?olderThanDays=90`,
+        { method: 'POST' },
+      );
+    },
+    onSuccess: () => {
+      void deepHistoryBridgeQuery.refetch();
+    },
+  });
+
+  const runBriefMutation = useMutation({
+    mutationFn: async () => {
+      const briefDate = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      return customInstance<{ data: Record<string, unknown> }>(
+        `/v1/audits/orgs/${organizationId}/compliance-briefs/run-nightly?briefDate=${briefDate}`,
+        { method: 'POST' },
+      );
+    },
+    onSuccess: () => {
+      void latestBriefQuery.refetch();
+    },
+  });
+
+  const downloadArtifact = async (requestId: string) => {
+    if (!organizationId) {
+      return;
+    }
+    const artifact = await customInstance<{ content?: unknown }>(
+      `/v1/audits/orgs/${organizationId}/requests/${requestId}/artifact`,
+      { method: 'GET' },
+    );
+    const blob = new Blob([JSON.stringify(artifact, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `audit-artifact-${requestId}.json`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
+    URL.revokeObjectURL(url);
+  };
+
   const logs = response?.data?.data ?? [];
   const total = response?.data?.total ?? 0;
   const totalPages = response?.data?.totalPages ?? 1;
   const currentPage = response?.data?.page ?? page;
   const stats = statsResponse?.data?.metrics;
+  const correctness = correctnessCheckQuery.data?.data as
+    | { lifecycleHealthy?: boolean; replayIdempotencyHealthy?: boolean }
+    | undefined;
+  const operationalMetrics = operationalMetricsQuery.data?.data as
+    | { duplicateEventRate?: number }
+    | undefined;
+  const latestBrief = latestBriefQuery.data?.data as
+    | { briefDate?: string }
+    | undefined;
 
   const columns: Column<AuditLogResponseDto>[] = [
     {
@@ -209,7 +330,9 @@ export function AuditLogPage() {
               const anchor = document.createElement('a');
               anchor.href = url;
               anchor.download = `platform-audits-page-${currentPage}.csv`;
+              document.body.appendChild(anchor);
               anchor.click();
+              document.body.removeChild(anchor);
               URL.revokeObjectURL(url);
             }}
           >
@@ -245,6 +368,60 @@ export function AuditLogPage() {
           </p>
         </Card>
       </div>
+
+      {organizationId && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <Card className="p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-black uppercase tracking-widest text-[var(--color-muted-foreground)]">
+                Org Audit Operations
+              </p>
+              <div className="flex items-center gap-2">
+                <Button size="sm" variant="outline" onClick={() => runArchiveMutation.mutate()} disabled={runArchiveMutation.isPending}>
+                  Archive
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => runBriefMutation.mutate()} disabled={runBriefMutation.isPending}>
+                  Run Brief
+                </Button>
+              </div>
+            </div>
+            <p className="text-xs text-[var(--color-muted-foreground)]">
+              Correctness: {String(correctness?.lifecycleHealthy ?? false)} /
+              Replay: {String(correctness?.replayIdempotencyHealthy ?? false)}
+            </p>
+            <p className="text-xs text-[var(--color-muted-foreground)]">
+              Duplicate rate: {String(operationalMetrics?.duplicateEventRate ?? 0)}
+            </p>
+            <p className="text-xs text-[var(--color-muted-foreground)]">
+              Latest brief date: {String(latestBrief?.briefDate ?? 'none')}
+            </p>
+            <p className="text-xs text-[var(--color-muted-foreground)]">
+              Archive windows (30d): {deepHistoryBridgeQuery.data?.data?.archives?.length ?? 0}
+            </p>
+          </Card>
+          <Card className="p-4 space-y-3">
+            <p className="text-xs font-black uppercase tracking-widest text-[var(--color-muted-foreground)]">
+              Recent Audit Requests
+            </p>
+            {(requestsQuery.data?.data?.data ?? []).map((request) => (
+              <div key={String(request.id)} className="flex items-center justify-between text-xs">
+                <span className="font-mono text-[var(--color-muted-foreground)]">{String(request.requestType ?? 'UNKNOWN')}</span>
+                <div className="flex items-center gap-2">
+                  <span>{String(request.status ?? 'PENDING')}</span>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => downloadArtifact(String(request.id))}
+                    disabled={request.status !== 'SUCCEEDED'}
+                  >
+                    Export
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </Card>
+        </div>
+      )}
 
       <Card variant="default" className="h-[calc(100vh-250px)] flex flex-col p-0 overflow-hidden">
         <div className="p-4 border-b border-[var(--color-border)] bg-[var(--color-muted)]/30">

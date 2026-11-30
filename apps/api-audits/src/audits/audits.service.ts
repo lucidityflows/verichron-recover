@@ -1,7 +1,10 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Brackets, Repository } from 'typeorm';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { Brackets, DataSource, Repository } from 'typeorm';
 import * as crypto from 'crypto';
+import { mkdir, readFile, stat, writeFile } from 'fs/promises';
+import { join } from 'path';
 import type { IChainVerificationResult } from '@verichron/contracts';
 import type { IActorSnapshot } from '@verichron/contracts';
 import { SortOrder } from '@verichron/enums';
@@ -16,15 +19,21 @@ import {
   CreateAuditRequestDto,
   AuditRequestQueryDto,
   AuditRequestListResponseDto,
-  DeepHistoryReadResponseDto,
-  PartitionMaintenanceResponseDto,
 } from './dto';
 
 @Injectable()
-export class AuditsService {
+export class AuditsService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(AuditsService.name);
+  private readonly archiveRootPath = join(process.cwd(), 'tmp', 'audit-archives');
+  private readonly workerIntervalMs = 5000;
+  private readonly requestTimeoutMs = 10 * 60 * 1000;
+  private readonly maxRequestRetries = 3;
+  private workerTimer: NodeJS.Timeout | null = null;
+  private workerTickInProgress = false;
 
   constructor(
+    @InjectDataSource()
+    private readonly dataSource: DataSource,
     @InjectRepository(AuditLog)
     private readonly auditLogRepository: Repository<AuditLog>,
     @InjectRepository(AuditRequest)
@@ -35,6 +44,17 @@ export class AuditsService {
     private readonly complianceBriefRepository: Repository<ComplianceBrief>,
     private readonly auditHashService: AuditHashService,
   ) {}
+
+  onModuleInit(): void {
+    this.startRequestWorker();
+  }
+
+  onModuleDestroy(): void {
+    if (this.workerTimer) {
+      clearInterval(this.workerTimer);
+      this.workerTimer = null;
+    }
+  }
 
   /**
    * List audit logs for an organization with filtering and pagination
@@ -176,8 +196,7 @@ export class AuditsService {
     });
 
     const created = await this.auditRequestRepository.save(auditRequest);
-
-    this.processRequestAsync(created.id);
+    void this.runRequestWorkerTick();
 
     return this.findRequestById(organizationId, created.id);
   }
@@ -257,25 +276,81 @@ export class AuditsService {
     return await queryBuilder.getCount();
   }
 
-  private processRequestAsync(requestId: string): void {
-    setTimeout(() => {
-      void this.processRequest(requestId);
-    }, 0);
-  }
-
-  private async processRequest(requestId: string): Promise<void> {
-    const request = await this.auditRequestRepository.findOne({
-      where: { id: requestId },
-    });
-    if (request?.status !== 'PENDING') {
+  private startRequestWorker(): void {
+    if (this.workerTimer) {
       return;
     }
+    this.workerTimer = setInterval(() => {
+      void this.runRequestWorkerTick();
+    }, this.workerIntervalMs);
+    void this.runRequestWorkerTick();
+  }
 
-    await this.auditRequestRepository.update(request.id, {
-      status: 'RUNNING',
-      startedAt: new Date(),
-      errorMessage: null,
-    });
+  private async runRequestWorkerTick(): Promise<void> {
+    if (this.workerTickInProgress) {
+      return;
+    }
+    this.workerTickInProgress = true;
+
+    try {
+      for (let processed = 0; processed < 10; processed += 1) {
+        const request = await this.claimNextRequestForProcessing();
+        if (!request) {
+          break;
+        }
+        await this.processClaimedRequest(request);
+      }
+    } finally {
+      this.workerTickInProgress = false;
+    }
+  }
+
+  private async claimNextRequestForProcessing(): Promise<AuditRequest | null> {
+    const rows = await this.dataSource.query(
+      `
+        WITH candidate AS (
+          SELECT id
+          FROM audit_requests
+          WHERE
+            status = 'PENDING'
+            OR (
+              status = 'RUNNING'
+              AND started_at IS NOT NULL
+              AND started_at < NOW() - ($1 || ' milliseconds')::interval
+              AND COALESCE(retry_count, 0) < $2
+            )
+          ORDER BY created_at ASC
+          LIMIT 1
+          FOR UPDATE SKIP LOCKED
+        )
+        UPDATE audit_requests request
+        SET
+          status = 'RUNNING',
+          started_at = NOW(),
+          error_message = NULL,
+          retry_count = CASE
+            WHEN request.status = 'RUNNING' THEN COALESCE(request.retry_count, 0) + 1
+            ELSE COALESCE(request.retry_count, 0)
+          END
+        FROM candidate
+        WHERE request.id = candidate.id
+        RETURNING request.id
+      `,
+      [this.requestTimeoutMs, this.maxRequestRetries],
+    );
+
+    const requestId = (rows?.[0] as { id?: string } | undefined)?.id;
+    if (!requestId) {
+      return null;
+    }
+
+    return this.auditRequestRepository.findOne({ where: { id: requestId } });
+  }
+
+  private async processClaimedRequest(request: AuditRequest): Promise<void> {
+    if (!request) {
+      return;
+    }
 
     try {
       const filters = (request.filters ?? {}) as CreateAuditRequestDto;
@@ -322,10 +397,16 @@ export class AuditsService {
       });
     } catch (error) {
       this.logger.error('Audit request generation failed', error as Error);
+      const fresh = await this.auditRequestRepository.findOne({ where: { id: request.id } });
+      const retries = (fresh?.retryCount ?? 0) + 1;
+      const shouldRetry = retries < this.maxRequestRetries;
+
       await this.auditRequestRepository.update(request.id, {
-        status: 'FAILED',
+        status: shouldRetry ? 'PENDING' : 'FAILED',
+        startedAt: shouldRetry ? null : fresh?.startedAt ?? new Date(),
         errorMessage: error instanceof Error ? error.message : 'Unknown generation failure',
-        completedAt: new Date(),
+        completedAt: shouldRetry ? null : new Date(),
+        retryCount: retries,
       });
     }
   }
@@ -375,6 +456,8 @@ export class AuditsService {
     organizationId: string,
     olderThanDays = 90,
   ): Promise<{ createdArchives: number; cutoffDate: Date }> {
+    await this.ensureFuturePartitions(6);
+
     const cutoffDate = new Date(Date.now() - olderThanDays * 24 * 60 * 60 * 1000);
     const rows = await this.auditLogRepository.query(
       `
@@ -407,18 +490,18 @@ export class AuditsService {
         continue;
       }
 
-      const monthSlug = rangeStart.toISOString().slice(0, 7);
-      const checksum = crypto
-        .createHash('sha256')
-        .update(`${row.organizationId}:${monthSlug}:${row.recordCount}`)
-        .digest('hex');
+      const archival = await this.exportArchiveWindow(
+        row.organizationId,
+        rangeStart,
+        rangeEnd,
+      );
       const archive = this.auditArchiveRepository.create({
         organizationId: row.organizationId,
         rangeStart,
         rangeEnd,
-        objectKey: `gcs://verichron-audits-archive/${row.organizationId}/${monthSlug}.parquet`,
+        objectKey: archival.objectKey,
         recordCount: row.recordCount,
-        checksum,
+        checksum: archival.checksum,
       });
       await this.auditArchiveRepository.save(archive);
       createdArchives += 1;
@@ -452,36 +535,56 @@ export class AuditsService {
     endDate: string,
     page = 1,
     pageSize = 50,
-  ): Promise<DeepHistoryReadResponseDto> {
-    const qb = this.auditLogRepository.createQueryBuilder('log');
-    qb.where('log.organizationId = :organizationId', { organizationId })
-      .andWhere('log.createdAt >= :startDate', { startDate: new Date(startDate) })
-      .andWhere('log.createdAt <= :endDate', { endDate: new Date(endDate) });
+  ): Promise<{
+    organizationId: string;
+    window: { startDate: string; endDate: string };
+    hotLogs: Record<string, unknown>[];
+    archivedRecords: Record<string, unknown>[];
+    page: number;
+    pageSize: number;
+    hotCount: number;
+    archiveCount: number;
+  }> {
+    this.assertValidDateRange(startDate, endDate);
+    const start = new Date(startDate);
+    const end = new Date(endDate);
 
-    const skip = (page - 1) * pageSize;
-    const [hotLogs, hotCount] = await qb
-      .orderBy('log.createdAt', SortOrder.DESC)
-      .skip(skip)
-      .take(pageSize)
-      .getManyAndCount();
+    const [hotLogs, archives] = await Promise.all([
+      this.auditLogRepository
+        .createQueryBuilder('log')
+        .where('log.organizationId = :organizationId', { organizationId })
+        .andWhere('log.createdAt >= :startDate', { startDate: start })
+        .andWhere('log.createdAt <= :endDate', { endDate: end })
+        .orderBy('log.createdAt', SortOrder.DESC)
+        .take(pageSize)
+        .skip((page - 1) * pageSize)
+        .getMany(),
+      this.getDeepHistoryBridge(organizationId, startDate, endDate),
+    ]);
+
+    const archivedRecords = await this.readArchivedRecordsInWindow(archives.archives, start, end, pageSize);
 
     return {
       organizationId,
       window: { startDate, endDate },
-      hotLogs: hotLogs as unknown as Array<Record<string, unknown>>,
-      archivedRecords: [],
+      hotLogs: hotLogs.map((log) => ({
+        id: log.id,
+        organizationId: log.organizationId,
+        eventId: log.eventId,
+        actorSnapshot: log.actorSnapshot,
+        action: log.action,
+        targetType: log.targetType,
+        targetId: log.targetId,
+        changes: log.changes ?? null,
+        metadata: log.metadata ?? null,
+        prevHash: log.prevHash ?? null,
+        createdAt: log.createdAt,
+      })),
+      archivedRecords,
       page,
       pageSize,
-      hotCount,
-      archiveCount: 0,
-    };
-  }
-
-  async ensureFuturePartitions(
-    _monthsAhead = 6,
-  ): Promise<PartitionMaintenanceResponseDto> {
-    return {
-      createdPartitions: [],
+      hotCount: hotLogs.length,
+      archiveCount: archivedRecords.length,
     };
   }
 
@@ -583,7 +686,9 @@ export class AuditsService {
         SELECT ingested_count AS "ingestedCount", duplicate_count AS "duplicateCount"
         FROM audit_ingestion_daily
         WHERE metric_date = CURRENT_DATE
+          AND organization_id = $1
       `,
+      [organizationId],
     );
     const ingestedCount = Number(todayIngestion?.ingestedCount ?? 0);
     const duplicateCount = Number(todayIngestion?.duplicateCount ?? 0);
@@ -652,7 +757,9 @@ export class AuditsService {
           COUNT(*) FILTER (WHERE duplicate_count > ingested_count * 2) AS unhealthy_days
         FROM audit_ingestion_daily
         WHERE metric_date >= CURRENT_DATE - interval '7 days'
+          AND organization_id = $1
       `,
+      [organizationId],
     );
     const unhealthyDays = Number(dupHealthRow?.unhealthy_days ?? 0);
 
@@ -686,5 +793,105 @@ export class AuditsService {
     if (dto.endDate) params.set('endDate', dto.endDate);
 
     return params.toString();
+  }
+
+  async ensureFuturePartitions(monthsAhead = 6): Promise<{ createdPartitions: string[] }> {
+    const now = new Date();
+    const createdPartitions: string[] = [];
+
+    for (let i = 0; i <= monthsAhead; i += 1) {
+      const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + i, 1, 0, 0, 0));
+      const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + i + 1, 1, 0, 0, 0));
+      const partitionName = `audit_logs_y${start.getUTCFullYear()}m${String(start.getUTCMonth() + 1).padStart(2, '0')}`;
+
+      await this.dataSource.query(
+        `
+          CREATE TABLE IF NOT EXISTS "${partitionName}" PARTITION OF "audit_logs"
+          FOR VALUES FROM ($1) TO ($2)
+        `,
+        [start.toISOString(), end.toISOString()],
+      );
+      createdPartitions.push(partitionName);
+    }
+
+    return { createdPartitions };
+  }
+
+  private async exportArchiveWindow(
+    organizationId: string,
+    rangeStart: Date,
+    rangeEnd: Date,
+  ): Promise<{ objectKey: string; checksum: string }> {
+    await mkdir(join(this.archiveRootPath, organizationId), { recursive: true });
+    const monthSlug = rangeStart.toISOString().slice(0, 7);
+    const filePath = join(this.archiveRootPath, organizationId, `${monthSlug}.jsonl`);
+
+    const records = await this.auditLogRepository
+      .createQueryBuilder('log')
+      .where('log.organizationId = :organizationId', { organizationId })
+      .andWhere('log.createdAt >= :rangeStart', { rangeStart })
+      .andWhere('log.createdAt < :rangeEnd', { rangeEnd })
+      .orderBy('log.createdAt', SortOrder.ASC)
+      .getMany();
+
+    const payload = records.map((record) => JSON.stringify(record)).join('\n');
+    await writeFile(filePath, payload, 'utf8');
+
+    const persisted = await readFile(filePath, 'utf8');
+    const fileStats = await stat(filePath);
+    if (!fileStats.isFile()) {
+      throw new Error(`Archive file write failed for ${filePath}`);
+    }
+
+    const checksum = crypto.createHash('sha256').update(persisted).digest('hex');
+    return {
+      objectKey: `file://${filePath}`,
+      checksum,
+    };
+  }
+
+  private async readArchivedRecordsInWindow(
+    archives: AuditArchive[],
+    startDate: Date,
+    endDate: Date,
+    limit: number,
+  ): Promise<Record<string, unknown>[]> {
+    const records: Record<string, unknown>[] = [];
+    for (const archive of archives) {
+      if (records.length >= limit) {
+        break;
+      }
+      if (!archive.objectKey.startsWith('file://')) {
+        continue;
+      }
+
+      const filePath = archive.objectKey.replace('file://', '');
+      try {
+        const content = await readFile(filePath, 'utf8');
+        const lines = content.split('\n').filter(Boolean);
+        for (const line of lines) {
+          if (records.length >= limit) {
+            break;
+          }
+          const parsed = JSON.parse(line) as Record<string, unknown>;
+          const createdAtRaw = parsed.createdAt;
+          if (typeof createdAtRaw !== 'string') {
+            continue;
+          }
+          const createdAt = new Date(createdAtRaw);
+          if (createdAt >= startDate && createdAt <= endDate) {
+            records.push(parsed);
+          }
+        }
+      } catch (error) {
+        this.logger.warn(
+          `Failed reading archive payload from ${filePath}: ${
+            error instanceof Error ? error.message : 'unknown error'
+          }`,
+        );
+      }
+    }
+
+    return records;
   }
 }

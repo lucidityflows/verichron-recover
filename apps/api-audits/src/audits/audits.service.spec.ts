@@ -32,10 +32,9 @@ describe('AuditsService', () => {
       create: jest.fn().mockImplementation((input) => input),
       save: jest.fn().mockResolvedValue(saved),
       findOneOrFail: jest.fn().mockResolvedValue(saved),
-      findOne: jest.fn().mockResolvedValue(saved),
-      update: jest.fn().mockResolvedValue(undefined),
     };
     const service = new AuditsService(
+      dataSource as never,
       auditLogRepository as never,
       auditRequestRepository as never,
       {} as never,
@@ -57,7 +56,7 @@ describe('AuditsService', () => {
     );
   });
 
-  it('marks failed requests on processing errors', async () => {
+  it('requeues failed claimed requests with incremented retry count', async () => {
     const queryBuilder = {
       where: jest.fn().mockReturnThis(),
       andWhere: jest.fn().mockReturnThis(),
@@ -71,14 +70,13 @@ describe('AuditsService', () => {
       update: jest.fn().mockResolvedValue(undefined),
       findOne: jest.fn().mockResolvedValue({
         id: 'request-2',
-        organizationId: 'org-1',
-        status: 'PENDING',
         retryCount: 0,
         startedAt: new Date(),
       }),
     };
 
     const service = new AuditsService(
+      { query: jest.fn().mockResolvedValue([]) } as never,
       auditLogRepository as never,
       auditRequestRepository as never,
       {} as never,
@@ -86,12 +84,19 @@ describe('AuditsService', () => {
       {} as never,
     );
 
-    await (service as any).processRequest('request-2');
+    await (service as any).processClaimedRequest({
+      id: 'request-2',
+      organizationId: 'org-1',
+      status: 'RUNNING',
+      format: 'JSON',
+      filters: {},
+    });
 
     expect(auditRequestRepository.update).toHaveBeenCalledWith(
       'request-2',
       expect.objectContaining({
-        status: 'FAILED',
+        status: 'PENDING',
+        retryCount: 1,
       }),
     );
   });

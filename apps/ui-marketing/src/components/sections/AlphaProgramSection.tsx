@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCircle, Shield, Zap, TrendingUp, ChevronDown } from 'lucide-react';
+import { CheckCircle, ChevronDown } from 'lucide-react';
 import emailjs from '@emailjs/browser';
 import { emailConfig, isEmailConfigured } from '../../config/email';
 

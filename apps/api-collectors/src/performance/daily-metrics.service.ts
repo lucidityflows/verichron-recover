@@ -25,7 +25,7 @@ export class DailyMetricsService {
     date: Date = new Date(),
   ): Promise<void> {
     const dateStr = date.toISOString().split('T')[0];
-    const columnName = this.metricRepository.metadata.findColumnWithPropertyName(metricField as string)?.databaseName || metricField;
+    const columnName = this.metricRepository.metadata.findColumnWithPropertyName(metricField)?.databaseName || metricField;
 
     try {
       await this.metricRepository

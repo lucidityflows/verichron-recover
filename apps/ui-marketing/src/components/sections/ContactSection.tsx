@@ -58,7 +58,7 @@ export const ContactSection = () => {
       setEmail('');
       setSubject('');
       setMessage('');
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Failed to send email:', error);
       setStatus('error');
     }

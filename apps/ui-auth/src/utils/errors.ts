@@ -9,8 +9,8 @@ export interface ApiErrorResponse {
   message: string | string[];
   statusCode?: number;
   error?: string;
-  details?: Record<string, any>;
-  [key: string]: any;
+  details?: Record<string, unknown>;
+  [key: string]: unknown;
 }
 
 /**
@@ -29,6 +29,10 @@ export class ApiError extends Error {
   }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
 /**
  * Extract a user-friendly error message from any error type
  */
@@ -36,22 +40,19 @@ export function getErrorMessage(error: unknown, fallback = 'An unexpected error 
   // Handle null/undefined
   if (!error) return fallback;
 
-  // Handle Axios/Request errors (assuming standard structure)
-  const anyError = error as any;
-  
-  if (anyError.response?.data) {
-    const responseData = anyError.response.data;
-    const responseMessage = responseData.message;
-    
-    if (responseMessage) {
-      if (Array.isArray(responseMessage)) {
-        return responseMessage.join(', ');
-      }
+  // Handle Axios-style errors: { response: { data: { message | error } } }
+  if (isRecord(error) && isRecord(error.response) && isRecord(error.response.data)) {
+    const { message: responseMessage, error: responseError } = error.response.data;
+
+    if (Array.isArray(responseMessage) && responseMessage.length > 0) {
+      return responseMessage.map(String).join(', ');
+    }
+    if (typeof responseMessage === 'string' && responseMessage) {
       return responseMessage;
     }
-
-    const errorMessage = responseData.error;
-    if (errorMessage) return errorMessage;
+    if (typeof responseError === 'string' && responseError) {
+      return responseError;
+    }
   }
 
   // Handle standard Error
@@ -65,9 +66,8 @@ export function getErrorMessage(error: unknown, fallback = 'An unexpected error 
   }
 
   // Handle object with message property
-  if (typeof error === 'object' && 'message' in error) {
-    const msg = (error as any).message;
-    if (typeof msg === 'string') return msg;
+  if (isRecord(error) && typeof error.message === 'string') {
+    return error.message;
   }
 
   return fallback;

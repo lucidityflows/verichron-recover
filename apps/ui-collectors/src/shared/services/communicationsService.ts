@@ -322,7 +322,7 @@ export const communicationsService = {
     params: InternalAnalyticsControllerGetCollectorStatsParams,
     config?: AxiosRequestConfig,
   ): Promise<internalAnalyticsControllerGetCollectorStatsResponse> => {
-    const queryParams = params ? `?${new URLSearchParams(params as Record<string, string>).toString()}` : '';
+    const queryParams = params ? `?${new URLSearchParams(params).toString()}` : '';
     const response = await communicationsApiClient.get<internalAnalyticsControllerGetCollectorStatsResponse>(`/internal/analytics/collector-stats/${organizationId}/${collectorUserId}${queryParams}`, config);
     return response.data;
   },
@@ -340,7 +340,7 @@ export const communicationsService = {
     params: InternalAnalyticsControllerGetOrganizationStatsParams,
     config?: AxiosRequestConfig,
   ): Promise<internalAnalyticsControllerGetOrganizationStatsResponse> => {
-    const queryParams = params ? `?${new URLSearchParams(params as Record<string, string>).toString()}` : '';
+    const queryParams = params ? `?${new URLSearchParams(params).toString()}` : '';
     const response = await communicationsApiClient.get<internalAnalyticsControllerGetOrganizationStatsResponse>(`/internal/analytics/organization-stats/${organizationId}${queryParams}`, config);
     return response.data;
   },
@@ -358,7 +358,7 @@ export const communicationsService = {
     params: InternalAnalyticsControllerGetCollectorDashboardMetricsParams,
     config?: AxiosRequestConfig,
   ): Promise<internalAnalyticsControllerGetCollectorDashboardMetricsResponse> => {
-    const queryParams = params ? `?${new URLSearchParams(params as Record<string, string>).toString()}` : '';
+    const queryParams = params ? `?${new URLSearchParams(params).toString()}` : '';
     const response = await communicationsApiClient.get<internalAnalyticsControllerGetCollectorDashboardMetricsResponse>(`/internal/analytics/collectors/${collectorUserId}/dashboard-metrics${queryParams}`, config);
     return response.data;
   },

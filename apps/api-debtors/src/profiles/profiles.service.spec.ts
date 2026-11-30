@@ -475,7 +475,7 @@ describe('ProfilesService', () => {
         const updateResult = { affected: 1, raw: [], generatedMaps: [] };
 
         debtorRepository.findOne.mockResolvedValue(mockProfile);
-        debtorRepository.update.mockResolvedValue(updateResult as any);
+        debtorRepository.update.mockResolvedValue(updateResult);
         eventPublisher.publish.mockResolvedValue('');
 
         await service.remove(mockProfileId);
@@ -492,7 +492,7 @@ describe('ProfilesService', () => {
         const updateResult = { affected: 1, raw: [], generatedMaps: [] };
 
         debtorRepository.findOne.mockResolvedValue(mockProfile);
-        debtorRepository.update.mockResolvedValue(updateResult as any);
+        debtorRepository.update.mockResolvedValue(updateResult);
         eventPublisher.publish.mockResolvedValue('');
 
         await service.remove(mockProfileId);
@@ -520,7 +520,7 @@ describe('ProfilesService', () => {
         const updateResult = { affected: 1, raw: [], generatedMaps: [] };
 
         debtorRepository.findOne.mockResolvedValue(mockProfile);
-        debtorRepository.update.mockResolvedValue(updateResult as any);
+        debtorRepository.update.mockResolvedValue(updateResult);
         eventPublisher.publish.mockResolvedValue('');
 
         await service.remove(mockProfileId);

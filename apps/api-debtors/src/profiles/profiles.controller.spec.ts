@@ -153,7 +153,7 @@ describe('ProfilesController', () => {
         firstName: 'John',
         lastName: 'Doe'
       };
-      const result = await controller.findAll(mockOrgId, query as any);
+      const result = await controller.findAll(mockOrgId, query);
 
       expect(result).toEqual(paginatedResult);
       expect(profilesService.findAll).toHaveBeenCalledWith(query);
@@ -206,7 +206,7 @@ describe('ProfilesController', () => {
 
         profilesService.create.mockResolvedValue(mockDebtor as DebtorProfileEntity);
 
-        const result = await controller.create(mockOrgId, createDto as any);
+        const result = await controller.create(mockOrgId, createDto);
 
         expect(result).toEqual(mockDebtor);
         expect(profilesService.create).toHaveBeenCalledWith(createDto);
@@ -223,7 +223,7 @@ describe('ProfilesController', () => {
         const updatedDebtor = { ...mockDebtor, ...updateDto };
         profilesService.update.mockResolvedValue(updatedDebtor as DebtorProfileEntity);
 
-        const result = await controller.update(mockOrgId, mockDebtorProfileId, updateDto as any);
+        const result = await controller.update(mockOrgId, mockDebtorProfileId, updateDto);
 
         expect(result).toEqual(updatedDebtor);
         expect(profilesService.update).toHaveBeenCalledWith(mockDebtorProfileId, updateDto);
@@ -239,7 +239,7 @@ describe('ProfilesController', () => {
         const updatedDebtor = { ...mockDebtor, ...partialUpdateDto };
         profilesService.partialUpdate.mockResolvedValue(updatedDebtor as DebtorProfileEntity);
 
-        const result = await controller.partialUpdate(mockOrgId, mockDebtorProfileId, partialUpdateDto as any);
+        const result = await controller.partialUpdate(mockOrgId, mockDebtorProfileId, partialUpdateDto);
 
         expect(result).toEqual(updatedDebtor);
         expect(profilesService.partialUpdate).toHaveBeenCalledWith(mockDebtorProfileId, partialUpdateDto);
@@ -420,7 +420,7 @@ describe('ProfilesController', () => {
 
         profilesService.createPhone.mockResolvedValue(mockPhone as DebtorPhone);
 
-        const result = await controller.createPhone(mockOrgId, mockDebtorProfileId, createDto as any);
+        const result = await controller.createPhone(mockOrgId, mockDebtorProfileId, createDto);
 
         expect(result).toEqual(mockPhone);
         expect(profilesService.createPhone).toHaveBeenCalledWith(mockDebtorProfileId, createDto);

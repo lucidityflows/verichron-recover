@@ -47,7 +47,7 @@ export class CreditorsOpsController {
   @ApiOperation({ summary: 'List all platform master creditors (Gold List)' })
   @ApiResponse({ status: 200, type: [GlobalCreditorResponseDto] })
   async findAllGlobal(): Promise<GlobalCreditorResponseDto[]> {
-    return this.opsService.findAllGlobal() as any;
+    return this.opsService.findAllGlobal();
   }
 
   @Post('global')
@@ -58,7 +58,7 @@ export class CreditorsOpsController {
     @Body() dto: CreateGlobalCreditorDto,
     @CurrentUserId() adminId: string,
   ): Promise<GlobalCreditorResponseDto> {
-    return this.opsService.createGlobal(dto, adminId) as any;
+    return this.opsService.createGlobal(dto, adminId);
   }
 
   @Patch('global/:id')
@@ -71,7 +71,7 @@ export class CreditorsOpsController {
     @Body() dto: UpdateGlobalCreditorDto,
     @CurrentUserId() adminId: string,
   ): Promise<GlobalCreditorResponseDto> {
-    return this.opsService.updateGlobal(id, dto, adminId) as any;
+    return this.opsService.updateGlobal(id, dto, adminId);
   }
 
   @Delete('global/:id')

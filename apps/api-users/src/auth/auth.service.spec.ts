@@ -144,7 +144,7 @@ describe('AuthService', () => {
       const mockAct = 'mock-act-token';
 
       jest.spyOn(profilesService, 'findUserByEmail').mockResolvedValue(mockUser);
-      jest.spyOn(profilesService, 'getOrganizationAssociations').mockResolvedValue(mockOrgs as any);
+      jest.spyOn(profilesService, 'getOrganizationAssociations').mockResolvedValue(mockOrgs);
       jest.spyOn(jwtService, 'signAsync').mockResolvedValue(mockAct);
       (bcrypt.compare as jest.Mock).mockResolvedValue(true);
 

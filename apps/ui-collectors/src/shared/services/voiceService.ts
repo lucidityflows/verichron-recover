@@ -10,7 +10,7 @@
  * so it doesn't need to be passed explicitly in most cases.
  */
 
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument, @typescript-eslint/prefer-nullish-coalescing, @typescript-eslint/no-unused-vars, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-call */
+ 
 // Import Orval-generated functions
 import {
   twilioConfigControllerCreate,
@@ -197,7 +197,7 @@ export const voiceService = {
     if (!orgId) throw new Error('Organization ID not found');
     const response = await callsControllerGetCallHistory(orgId, debtorId, config);
     // Cast needed because OpenAPI spec doesn't properly define response schema
-    return (response.data ?? []) as unknown as CallHistoryRecordDto[];
+    return response.data ?? [];
   },
 
   // ============================================================================

@@ -1,4 +1,4 @@
-import { Database, CheckCircle, ArrowRight } from 'lucide-react';
+import { Database, CheckCircle } from 'lucide-react';
 import { scrollToSection } from '../../utils/scrollTo.js';
 
 export const PlatformSection = () => {

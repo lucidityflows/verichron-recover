@@ -123,7 +123,7 @@ export class DocumentsService {
         },
       });
 
-      const savedDocument = (await this.documentRepository.save(document)) as unknown as Document;
+      const savedDocument = await this.documentRepository.save(document);
 
       this.logger.log(
         `Payment agreement generated successfully: ${savedDocument.id} (${Date.now() - startTime}ms)`,
@@ -206,7 +206,7 @@ export class DocumentsService {
         },
       });
 
-      const savedDocument = (await this.documentRepository.save(document)) as unknown as Document;
+      const savedDocument = await this.documentRepository.save(document);
 
       this.logger.log(
         `Payment receipt generated successfully: ${savedDocument.id} (${Date.now() - startTime}ms)`,
@@ -295,7 +295,7 @@ export class DocumentsService {
         },
       });
 
-      const savedDocument = (await this.documentRepository.save(document)) as unknown as Document;
+      const savedDocument = await this.documentRepository.save(document);
 
       this.logger.log(
         `Invoice generated successfully: ${savedDocument.id} (${Date.now() - startTime}ms)`,

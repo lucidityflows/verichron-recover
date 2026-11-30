@@ -104,7 +104,7 @@ describe('SettingsService', () => {
       };
 
       jest.spyOn(organizationRepository, 'findOne').mockResolvedValue(mockOrganization);
-      jest.spyOn(organizationRepository, 'save').mockResolvedValue({ ...mockOrganization, settings: expectedSettings } as Organization);
+      jest.spyOn(organizationRepository, 'save').mockResolvedValue({ ...mockOrganization, settings: expectedSettings });
 
       const result = await service.updateSettings(mockOrgId, dto, mockUserId);
 
@@ -142,7 +142,7 @@ describe('SettingsService', () => {
       };
 
       jest.spyOn(organizationRepository, 'findOne').mockResolvedValue(mockOrganization);
-      jest.spyOn(organizationRepository, 'save').mockResolvedValue({ ...mockOrganization, settings: dto.settings } as Organization);
+      jest.spyOn(organizationRepository, 'save').mockResolvedValue({ ...mockOrganization, settings: dto.settings });
 
       const result = await service.replaceSettings(mockOrgId, dto, mockUserId);
 
